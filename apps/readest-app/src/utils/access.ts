@@ -5,7 +5,6 @@ import {
   DEFAULT_DAILY_TRANSLATION_QUOTA,
   DEFAULT_DAILY_TTS_QUOTA,
   DEFAULT_STORAGE_QUOTA,
-  FREE_PLAN_DEVICE_LIMIT,
 } from '@/services/constants';
 import { isWebAppPlatform } from '@/services/environment';
 import { getDailyUsage } from '@/services/translators/dailyUsage';
@@ -204,10 +203,8 @@ export const isCustomizationAllowed = (plan: UserPlan, customizationPurchased: b
  * plan, or null for no limit, which is every other plan, any purchase and a
  * self-hosted deployment.
  */
-export const getDeviceLimit = (token: string): number | null =>
-  isSelfHosted() || getUserProfilePlan(token) !== 'free' || getCustomizationPurchased(token)
-    ? null
-    : FREE_PLAN_DEVICE_LIMIT;
+// YOMI: rejected upstream free-plan 3-device limit; keep all plans unlimited.
+export const getDeviceLimit = (_token: string): number | null => null;
 
 /**
  * Custom translators (the user's own OpenAI-compatible LLM or DeepL key) are a

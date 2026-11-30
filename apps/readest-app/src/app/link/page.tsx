@@ -1,12 +1,6 @@
-import { Suspense } from 'react';
-import LinkDevice from './LinkDevice';
+import { redirect } from 'next/navigation';
 
+// YOMI: rejected upstream device-link / QR sign-in (Biblophile auth is used).
 export default function Page() {
-  // The client child reads the code with useSearchParams, which Next 16
-  // requires to be wrapped in Suspense.
-  return (
-    <Suspense fallback={null}>
-      <LinkDevice />
-    </Suspense>
-  );
+  redirect('/library');
 }

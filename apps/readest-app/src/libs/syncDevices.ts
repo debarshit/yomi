@@ -1,5 +1,4 @@
 import { getAPIBaseUrl } from '@/services/environment';
-import { getDeviceLimit } from '@/utils/access';
 import type { SyncDevicesResponse } from '@/utils/syncDevices';
 
 const sessionsRequest = async (
@@ -21,15 +20,9 @@ export const fetchSyncDevices = (token: string) => sessionsRequest(token, 'GET')
 export const signOutSyncDevice = (token: string, id: string) =>
   sessionsRequest(token, 'DELETE', { id });
 
-/** Whether a sign-in has a device limit to check: the Free plan on Readest Cloud. */
-export const hasDeviceLimit = (token: string): boolean => {
-  try {
-    return getDeviceLimit(token) !== null;
-  } catch {
-    // A token without readable claims has no plan to limit.
-    return false;
-  }
-};
+/** Whether a sign-in has a device limit to check: disabled in Yomi. */
+// YOMI: rejected upstream free-plan 3-device limit.
+export const hasDeviceLimit = (_token: string): boolean => false;
 
 /**
  * The account's devices when this sign-in is over the plan's device limit, or

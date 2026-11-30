@@ -11,12 +11,8 @@ import {
   updateGiftCard,
   verifyGiftIAPPurchase,
 } from '@/libs/payment/gift/client';
-import {
-  createStripeCheckoutSession,
-  redirectToStripeCheckout,
-} from '@/libs/payment/stripe/client';
 import { purchaseIAPProduct } from '@/libs/payment/iap/client';
-import { getAPIBaseUrl, isTauriAppPlatform } from '@/services/environment';
+import { getAPIBaseUrl } from '@/services/environment';
 import { getAccessToken } from '@/utils/access';
 import { eventDispatcher } from '@/utils/event';
 import type {
@@ -203,17 +199,9 @@ const GiftCardsSection: React.FC<GiftCardsSectionProps> = ({
         await finishPurchase(true, giftCardId);
         return;
       }
-      const { sessionId, clientSecret, url } = await createStripeCheckoutSession(
-        price.productId,
-        'purchase',
-        { giftCardId },
-      );
-      if (isTauriAppPlatform() && sessionId && clientSecret) {
-        setCheckout({ sessionId, clientSecret, giftCardId });
-      } else {
-        await redirectToStripeCheckout(url);
-        leaving = true;
-      }
+      // YOMI: rejected upstream Stripe gift checkout on web; IAP/Google Play only.
+      toast(_('Gift card purchases are only available on iOS and Android.'));
+      return;
     } catch (error) {
       console.error('Gift purchase failed:', error);
       toast(_('Failed to buy the gift card'));

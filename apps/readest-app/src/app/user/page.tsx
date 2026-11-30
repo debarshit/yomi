@@ -51,7 +51,8 @@ import AccountActions from './components/AccountActions';
 import StorageManager from './components/StorageManager';
 import SharedLinksSection from './components/SharedLinksSection';
 import { SyncPassphraseSection } from './components/SyncPassphraseSection';
-import { SyncDevicesSection } from './components/SyncDevicesSection';
+// YOMI: rejected upstream device management UI (no 3-device limit).
+// import { SyncDevicesSection } from './components/SyncDevicesSection';
 import { SyncCategoriesSection } from './components/SyncCategoriesSection';
 import Checkout from './components/Checkout';
 import MobileAppUpgradeModal from './components/MobileAppUpgradeModal';
@@ -232,7 +233,8 @@ const ProfilePage = () => {
   const [giftPrices, setGiftPrices] = useState<GiftPrice[]>([]);
   const giftsThroughIAP = appService?.hasIAP;
   useEffect(() => {
-    if (giftsThroughIAP === undefined) return;
+    // YOMI: gift card purchases use Apple IAP / Google Play only (no Stripe on web).
+    if (!giftsThroughIAP) return;
     let stale = false;
     fetchGiftPrices(giftsThroughIAP)
       .then((next) => {
@@ -470,7 +472,12 @@ const ProfilePage = () => {
     setShowSyncManager(true);
   };
   const handleGiftCard = () => {
-    setGiftView('give');
+    // YOMI: gift card purchases follow IAP-only convention (no Stripe on web).
+    if (appService?.hasIAP && iapAvailable) {
+      setGiftView('give');
+    } else {
+      setShowMobileUpgradeModal(true);
+    }
   };
   const handleRedeemGiftCard = () => {
     setGiftView('redeem');
@@ -572,7 +579,8 @@ const ProfilePage = () => {
                       customizationPurchased={customizationPurchased}
                     />
                     <SyncPassphraseSection />
-                    <SyncDevicesSection />
+                    {/* YOMI: rejected upstream device management UI */}
+                    {/* <SyncDevicesSection /> */}
                   </div>
                 ) : giftView ? (
                   // Without the account block above it, the buy page clears the

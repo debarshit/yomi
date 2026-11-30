@@ -145,13 +145,17 @@ export class AppleIAPVerifier {
 
 export const createAppleIAPVerifier = (config: AppleIAPConfig) => new AppleIAPVerifier(config);
 
+/** The one App Store environment the verifier reads; it can't see the other. */
+export const appleVerifierEnvironment = (): 'sandbox' | 'production' =>
+  process.env.NODE_ENV === 'production' ? 'production' : 'sandbox';
+
 /**
  * Create an Apple IAP verifier for the given environment.
  * Not cached as a singleton — prod and sandbox need separate clients and
  * the route tries prod first then falls back to sandbox.
  */
 export const getAppleIAPVerifier = (environment?: 'production' | 'sandbox') => {
-  const env = environment ?? (process.env.NODE_ENV === 'production' ? 'production' : 'sandbox');
+  const env = environment ?? appleVerifierEnvironment();
   return createAppleIAPVerifier({
     keyId: process.env['APPLE_IAP_KEY_ID']!,
     issuerId: process.env['APPLE_IAP_ISSUER_ID']!,

@@ -228,13 +228,15 @@ const HighlightOptions: React.FC<HighlightOptionsProps> = ({
         'highlight-options absolute flex justify-between p-2 gap-2',
         isVertical ? 'flex-row' : 'flex-col',
       )}
+      // The strip and its padding, beside the toolbar: past all of its rows
+      // when the tools wrap (#8013).
       style={{
         gap: optionsGap,
-        width: `${popupWidth}px`,
-        height: `${popupHeight}px`,
+        width: `${isVertical ? optionsOffset : popupWidth}px`,
+        height: `${isVertical ? popupHeight : optionsOffset}px`,
         ...(isVertical
-          ? { left: `${optionsOffset * (placeBefore ? -1 : 1)}px` }
-          : { top: `${optionsOffset * (placeBefore ? -1 : 1)}px` }),
+          ? { left: `${placeBefore ? -optionsOffset : popupWidth}px` }
+          : { top: `${placeBefore ? -optionsOffset : popupHeight}px` }),
       }}
     >
       {/* Row 1: Styles, Global, Colors */}

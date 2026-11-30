@@ -307,7 +307,7 @@ const GiftCardsSection: React.FC<GiftCardsSectionProps> = ({
             {_('The gift of reading')}
           </h2>
           <Fleuron className='h-auto w-24 not-eink:text-[#b8923f]' />
-          {description(_('Give someone a year of Readest Plus or Pro'))}
+          {description(_('Give someone a year of Yomi Plus or Pro'))}
         </header>
         <GiftComposer
           key={composerKey}

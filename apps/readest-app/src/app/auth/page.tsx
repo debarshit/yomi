@@ -11,6 +11,7 @@ import { useEnv } from '@/context/EnvContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useThemeStore } from '@/store/themeStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useEnsureSettingsLoaded } from '@/hooks/useEnsureSettingsLoaded';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useTrafficLightStore } from '@/store/trafficLightStore';
 import { useReaderStore } from '@/store/readerStore';
@@ -81,6 +82,7 @@ export default function AuthPage() {
   const heldDestination = useRef<string | null>(null);
 
   const headerRef = useRef<HTMLDivElement>(null);
+  const settingsLoaded = useEnsureSettingsLoaded();
 
   useTheme({ systemUIVisible: false });
 

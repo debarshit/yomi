@@ -112,7 +112,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (session && signingOut.current) return;
       latestSession = session;
       if (!session) {
-        posthog.reset();
+        posthog.reset?.();
         localStorage.removeItem('token');
         localStorage.removeItem('refresh_token');
         localStorage.removeItem('user');
@@ -218,7 +218,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     localStorage.removeItem('user');
     setToken(null);
     setUser(null);
-    posthog.reset();
+    posthog.reset?.();
     try {
       await supabase.auth.refreshSession();
     } catch (e) {

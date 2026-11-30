@@ -224,7 +224,7 @@ const ProfilePage = () => {
     void loadGiftInfo();
   }, [refresh, loadGiftInfo]);
 
-  const { quotas, userProfilePlan = 'free', customizationPurchased } = useQuotaStats();
+  const { userProfilePlan = 'free', customizationPurchased } = useQuotaStats();
 
   // The Gift Card tile shows the lowest and the buy view sells at these, so
   // they load once here. An IAP build sells gifts through its store only:

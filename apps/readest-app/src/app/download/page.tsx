@@ -2,28 +2,27 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
-  Apple,
-  Laptop,
+  // Apple,
+  // Laptop,
   Smartphone,
   Globe,
-  Download,
+  // Download,
   ExternalLink,
   BookOpen,
   ArrowRight,
   ShieldCheck,
   Zap,
-  Sparkles,
 } from 'lucide-react';
 import { TrackedDownloadLink } from './TrackedDownloadLink';
 
 export const metadata: Metadata = {
   title: 'Download Yomi - Beautiful, Cross-Platform Ebook Reader | Biblophile',
   description:
-    'Download Yomi for macOS, Windows, Linux, iOS, and Android. Fast, distraction-free reading with seamless cloud sync and built-in dictionary lookups.',
+    'Download Yomi for iOS and Android, or launch the Web Reader. Fast, distraction-free reading with seamless cloud sync and built-in dictionary lookups.',
 };
 
 const basePath = process.env['NEXT_PUBLIC_BASE_PATH'] || '';
-const GITHUB_RELEASES_URL = 'https://github.com/debarshit/yomi/releases/latest';
+// const GITHUB_RELEASES_URL = 'https://github.com/debarshit/yomi/releases/latest';
 
 export default function DownloadPage() {
   return (
@@ -40,7 +39,7 @@ export default function DownloadPage() {
               className='rounded-xl shadow-sm'
             />
             <span className='font-bold text-xl tracking-tight'>Yomi</span>
-            <span className='text-xs font-medium px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'>
+            <span className='text-xs font-medium px-1 py-0.5 rounded-full text-neutral-600 dark:text-neutral-400'>
               by Biblophile
             </span>
           </Link>
@@ -64,8 +63,7 @@ export default function DownloadPage() {
       {/* Hero Section */}
       <main className='flex-1 max-w-6xl mx-auto px-4 py-12 md:py-20 w-full'>
         <div className='text-center max-w-3xl mx-auto mb-16'>
-          <div className='inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50 mb-6'>
-            <Sparkles className='w-3.5 h-3.5' />
+          <div className='inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium text-amber-900 dark:text-amber-300 mb-6'>
             <span>Cross-platform reading without compromises</span>
           </div>
           <h1 className='text-4xl sm:text-5xl font-extrabold tracking-tight mb-4'>
@@ -95,7 +93,7 @@ export default function DownloadPage() {
 
         {/* Downloads Grid */}
         <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16'>
-          {/* macOS */}
+          {/* macOS
           <div className='rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow'>
             <div>
               <div className='w-12 h-12 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-5 text-neutral-800 dark:text-neutral-200'>
@@ -146,8 +144,9 @@ export default function DownloadPage() {
               <ExternalLink className='w-3 h-3' />
             </TrackedDownloadLink>
           </div>
+          */}
 
-          {/* Windows */}
+          {/* Windows
           <div className='rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow'>
             <div>
               <div className='w-12 h-12 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-5 text-neutral-800 dark:text-neutral-200'>
@@ -190,8 +189,9 @@ export default function DownloadPage() {
               Signed binaries with automatic in-app updates
             </span>
           </div>
+          */}
 
-          {/* Linux */}
+          {/* Linux
           <div className='rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow'>
             <div>
               <div className='w-12 h-12 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-5 text-neutral-800 dark:text-neutral-200'>
@@ -243,6 +243,7 @@ export default function DownloadPage() {
               Native GTK3 / WebKitGTK with Wayland support
             </span>
           </div>
+          */}
 
           {/* Android */}
           <div className='rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow'>
@@ -255,6 +256,7 @@ export default function DownloadPage() {
                 Phones, Tablets, and E-ink devices
               </p>
               <div className='space-y-2.5 mb-6'>
+                {/* Direct APK Download
                 <TrackedDownloadLink
                   platform='android'
                   format='apk'
@@ -268,19 +270,20 @@ export default function DownloadPage() {
                   </span>
                   <span className='text-xs opacity-75'>Universal</span>
                 </TrackedDownloadLink>
+                */}
                 <TrackedDownloadLink
                   platform='android'
                   channel='play_store'
                   href='https://play.google.com/store/apps/details?id=com.biblophile.yomi'
                   target='_blank'
                   rel='noreferrer'
-                  className='w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 text-neutral-800 dark:text-neutral-200 text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors'
+                  className='w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 text-sm font-medium hover:opacity-90 transition-opacity'
                 >
                   <span className='flex items-center gap-2'>
                     <ExternalLink className='w-4 h-4' />
                     Google Play Store
                   </span>
-                  <span className='text-xs text-neutral-500'>Coming soon</span>
+                  <span className='text-xs opacity-75'>Android</span>
                 </TrackedDownloadLink>
               </div>
             </div>
@@ -303,7 +306,7 @@ export default function DownloadPage() {
                 <TrackedDownloadLink
                   platform='ios'
                   channel='app_store'
-                  href='https://apps.apple.com/app/yomi/id6478832049'
+                  href='https://apps.apple.com/be/app/yomi-by-biblophile/id6808108479'
                   target='_blank'
                   rel='noreferrer'
                   className='w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 text-sm font-medium hover:opacity-90 transition-opacity'
@@ -350,7 +353,7 @@ export default function DownloadPage() {
           </div>
         </div>
 
-        {/* Release notes & GitHub section */}
+        {/* Release notes & GitHub section
         <div className='rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100/60 dark:bg-neutral-900/60 p-8 text-center max-w-2xl mx-auto'>
           <h3 className='text-lg font-bold mb-2'>
             Looking for release notes or previous versions?
@@ -370,6 +373,7 @@ export default function DownloadPage() {
             <ExternalLink className='w-4 h-4' />
           </TrackedDownloadLink>
         </div>
+        */}
       </main>
 
       {/* Footer */}
@@ -384,7 +388,7 @@ export default function DownloadPage() {
               Support
             </Link>
             <a
-              href='https://biblophile.com/privacy'
+              href='https://biblophile.com/policies/privacy-policy.php'
               target='_blank'
               rel='noreferrer'
               className='hover:underline'
@@ -392,7 +396,7 @@ export default function DownloadPage() {
               Privacy Policy
             </a>
             <a
-              href='https://biblophile.com/terms'
+              href='https://biblophile.com/policies/terms-of-service.php'
               target='_blank'
               rel='noreferrer'
               className='hover:underline'

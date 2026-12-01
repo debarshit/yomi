@@ -86,10 +86,6 @@ export default function SupportPage() {
       {/* Hero Section */}
       <main className='flex-1 max-w-6xl mx-auto px-4 py-12 md:py-16 w-full'>
         <div className='text-center max-w-2xl mx-auto mb-16'>
-          <div className='inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-900 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50 mb-6'>
-            <HelpCircle className='w-3.5 h-3.5' />
-            <span>Support & Community</span>
-          </div>
           <h1 className='text-4xl sm:text-5xl font-extrabold tracking-tight mb-4'>
             How can we help you?
           </h1>
@@ -229,7 +225,7 @@ export default function SupportPage() {
               Downloads
             </Link>
             <a
-              href='https://biblophile.com/privacy'
+              href='https://biblophile.com/policies/privacy-policy.php'
               target='_blank'
               rel='noreferrer'
               className='hover:underline'
@@ -237,7 +233,7 @@ export default function SupportPage() {
               Privacy Policy
             </a>
             <a
-              href='https://biblophile.com/terms'
+              href='https://biblophile.com/policies/terms-of-service.php'
               target='_blank'
               rel='noreferrer'
               className='hover:underline'

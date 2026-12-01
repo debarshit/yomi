@@ -1,6 +1,14 @@
 import clsx from 'clsx';
 import React, { useEffect, useState } from 'react';
-import { PiUserCircle, PiUserCircleCheck, PiGear, PiChartBar, PiCardsThree } from 'react-icons/pi';
+import {
+  PiUserCircle,
+  PiUserCircleCheck,
+  PiGear,
+  PiChartBar,
+  PiCardsThree,
+  PiQuestion,
+  PiLightbulb,
+} from 'react-icons/pi';
 import { PiSun, PiMoon } from 'react-icons/pi';
 import { TbSunMoon } from 'react-icons/tb';
 import { MdCloudSync, MdSync, MdSyncProblem, MdOutlineSensors } from 'react-icons/md';
@@ -25,6 +33,8 @@ import { useTransferQueue } from '@/hooks/useTransferQueue';
 import { navigateToLogin, navigateToProfile } from '@/utils/nav';
 import { canToggleFullScreen, tauriHandleSetAlwaysOnTop, toggleFullScreen } from '@/utils/window';
 import { setAboutDialogVisible } from '@/components/AboutWindow';
+import { setFeedbackDialogVisible } from '@/components/feedback/FeedbackDialog';
+import { openExternalUrl } from '@/utils/open';
 import { BRAND_NAME } from '@/services/branding';
 import { setMigrateDataDirDialogVisible } from '@/app/library/components/MigrateDataWindow';
 import { requestStoragePermission } from '@/utils/permission';
@@ -490,6 +500,22 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
           onClick={downloadReadest}
         />
       )} */}
+      <MenuItem
+        label={_('Help & Feedback')}
+        Icon={PiQuestion}
+        onClick={() => {
+          setIsDropdownOpen?.(false);
+          setFeedbackDialogVisible(true);
+        }}
+      />
+      <MenuItem
+        label={_('Feature Roadmap & Ideas')}
+        Icon={PiLightbulb}
+        onClick={() => {
+          setIsDropdownOpen?.(false);
+          openExternalUrl('https://biblophile.com/roadmap?product=yomi');
+        }}
+      />
       <MenuItem label={_('About {{brand}}', { brand: BRAND_NAME })} onClick={showAboutReadest} />
     </Menu>
   );

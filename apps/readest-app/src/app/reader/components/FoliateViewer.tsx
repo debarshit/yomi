@@ -47,6 +47,7 @@ import { bookOrbitProgressProvider } from '../hooks/bookOrbitProgressProvider';
 import { grimmoryProgressProvider } from '../hooks/grimmoryProgressProvider';
 import { useKOSync } from '../hooks/useKOSync';
 import { useFileSync } from '../hooks/useFileSync';
+import { checkAndTriggerReviewPrompt } from '@/components/feedback/RatingPromptDialog';
 import {
   applyEinkModeAttribute,
   applyOrientationMedia,
@@ -316,6 +317,8 @@ const FoliateViewer: React.FC<{
   const relocateRafRef = useRef<number | null>(null);
   const relocateTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSampledSpineRef = useRef<number | null>(null);
+  const lastMilestoneSectionRef = useRef<number | null>(null);
+  const hasRelocatedForMilestoneRef = useRef(false);
   const appliedLayoutSignatureRef = useRef('');
   const cancelRelocateScheduled = useCallback(() => {
     if (relocateTimeoutRef.current != null) {
@@ -419,6 +422,34 @@ const FoliateViewer: React.FC<{
       ? getLockedPanX(viewRef.current, getViewSettings(bookKey))
       : undefined;
     if (panX !== undefined && panX !== getConfig(bookKey)?.panX) setConfig(bookKey, { panX });
+
+    // Trigger review prompt on reading milestones (skip initial book-open relocate)
+    const currentSection = detail.section?.current;
+    if (!hasRelocatedForMilestoneRef.current) {
+      hasRelocatedForMilestoneRef.current = true;
+      lastMilestoneSectionRef.current = currentSection ?? null;
+    } else {
+      if (typeof detail.fraction === 'number' && detail.fraction >= 0.99) {
+        checkAndTriggerReviewPrompt('book_finished');
+      } else if (
+        currentSection != null &&
+        lastMilestoneSectionRef.current != null &&
+        currentSection !== lastMilestoneSectionRef.current
+      ) {
+        lastMilestoneSectionRef.current = currentSection;
+        try {
+          const prevCount = parseInt(localStorage.getItem('yomi_chapters_read_count') || '0', 10);
+          const nextCount = prevCount + 1;
+          localStorage.setItem('yomi_chapters_read_count', String(nextCount));
+          if (nextCount >= 5) {
+            checkAndTriggerReviewPrompt('chapter_milestone');
+          }
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    }
+
     // Stable page numbers (the default) keep the byte-grid pair and need no
     // measurements; only the screen-counted readout samples chapters.
     if (getViewSettings(bookKey)?.stablePageNumbers !== false) return;

@@ -24,6 +24,7 @@ import {
 } from '@/app/library/utils/libraryUtils';
 import { isTauriAppPlatform } from '@/services/environment';
 import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
+import { checkAndTriggerReviewPrompt } from '@/components/feedback/RatingPromptDialog';
 import BookItem from './BookItem';
 import GroupItem from './GroupItem';
 import BookContextMenuPopup, { type BookContextMenuItem } from './BookContextMenuPopup';
@@ -210,6 +211,7 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
         text: _('Mark as Finished'),
         action: async () => {
           handleUpdateReadingStatus(book, 'finished');
+          checkAndTriggerReviewPrompt('book_finished');
         },
       },
       markUnread: {

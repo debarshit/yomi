@@ -109,6 +109,8 @@ import {
 import { LibraryGroupByType } from '@/types/settings';
 import { BookMetadata } from '@/libs/document';
 import { AboutWindow } from '@/components/AboutWindow';
+import { FeedbackDialog } from '@/components/feedback/FeedbackDialog';
+import { RatingPromptDialog } from '@/components/feedback/RatingPromptDialog';
 import ReadingStatsDialog from '@/components/stats/ReadingStatsDialog';
 import { VocabularyDialog } from '@/components/vocabulary/VocabularyDialog';
 import { KeyboardShortcutsHelp } from '@/components/KeyboardShortcutsHelp';
@@ -2362,6 +2364,8 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
         </ModalPortal>
       )}
       <AboutWindow />
+      <FeedbackDialog />
+      <RatingPromptDialog />
       <ReadingStatsDialog />
       <VocabularyDialog />
       <KeyboardShortcutsHelp />

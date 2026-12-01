@@ -3,6 +3,8 @@ import { BRAND_NAME } from '@/services/branding';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useResponsiveSize } from '@/hooks/useResponsiveSize';
 import Link from './Link';
+import { setFeedbackDialogVisible } from './feedback/FeedbackDialog';
+import { openExternalUrl } from '@/utils/open';
 
 const SupportLinks = () => {
   const _ = useTranslation();
@@ -30,14 +32,24 @@ const SupportLinks = () => {
         >
           <FaDiscord size={iconSize} />
         </Link>
-        {/* <Link
-          href='https://reddit.com/r/readest/'
-          className='flex items-center gap-2 rounded-full bg-orange-600 p-1.5 text-white transition-colors hover:bg-orange-500'
-          title='Reddit'
-          aria-label='Reddit'
+      </div>
+
+      <div className='flex items-center gap-3 mt-1'>
+        <button
+          type='button'
+          onClick={() => setFeedbackDialogVisible(true)}
+          className='text-xs text-primary hover:underline font-medium'
         >
-          <FaReddit size={iconSize} />
-        </Link> */}
+          {_('Report an Issue')}
+        </button>
+        <span className='text-base-content/30 text-xs'>•</span>
+        <button
+          type='button'
+          onClick={() => openExternalUrl('https://biblophile.com/roadmap?product=yomi')}
+          className='text-xs text-primary hover:underline font-medium'
+        >
+          {_('Feature Roadmap')}
+        </button>
       </div>
     </div>
   );

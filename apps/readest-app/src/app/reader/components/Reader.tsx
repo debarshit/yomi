@@ -24,6 +24,8 @@ import { mountAdditionalFonts } from '@/styles/fonts';
 import { isTauriAppPlatform } from '@/services/environment';
 import { getSysFontsList, setSystemUIVisibility } from '@/utils/bridge';
 import { AboutWindow } from '@/components/AboutWindow';
+import { FeedbackDialog } from '@/components/feedback/FeedbackDialog';
+import { RatingPromptDialog } from '@/components/feedback/RatingPromptDialog';
 import ReadingStatsDialog from '@/components/stats/ReadingStatsDialog';
 import { VocabularyDialog } from '@/components/vocabulary/VocabularyDialog';
 import { KeyboardShortcutsHelp } from '@/components/KeyboardShortcutsHelp';
@@ -173,6 +175,8 @@ const Reader: React.FC<{ ids?: string }> = ({ ids }) => {
       >
         <ReaderContent ids={ids} settings={settings} />
         <AboutWindow />
+        <FeedbackDialog bookKey={ids?.[0]} />
+        <RatingPromptDialog />
         <ReadingStatsDialog />
         <VocabularyDialog />
         <KeyboardShortcutsHelp />

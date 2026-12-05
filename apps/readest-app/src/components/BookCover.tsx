@@ -136,6 +136,7 @@ const BookCover: React.FC<BookCoverProps> = memo<BookCoverProps>(
                 fill={true}
                 loading='lazy'
                 draggable={false}
+                crossOrigin={displayCoverUrl.startsWith('http') ? 'anonymous' : undefined}
                 className={clsx(
                   'cover-image crop-cover-img object-cover',
                   imageError && 'invisible',
@@ -166,6 +167,7 @@ const BookCover: React.FC<BookCoverProps> = memo<BookCoverProps>(
                   sizes='100vw'
                   loading='lazy'
                   draggable={false}
+                  crossOrigin={displayCoverUrl.startsWith('http') ? 'anonymous' : undefined}
                   className={clsx(
                     'cover-image fit-cover-img h-auto max-h-full w-auto max-w-full shadow-md',
                     imageError && 'invisible',

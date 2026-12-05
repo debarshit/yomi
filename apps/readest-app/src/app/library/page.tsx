@@ -13,6 +13,12 @@ import { Book, BooksGroup, type LibrarySearchConfig } from '@/types/book';
 import { AppService, DeleteAction } from '@/types/system';
 import { ArcService, type AppliedArc } from '@/services/arcService';
 import {
+  downloadMarketplaceEbookFile,
+  fetchOwnedMarketplaceEbooks,
+  getMarketplaceReadUrl,
+  type OwnedMarketplaceEbook,
+} from '@/utils/biblophileMarketplace';
+import {
   buildBookLookupIndex,
   collectKnownSourcePaths,
   isInHiddenDir,
@@ -317,12 +323,15 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   const [failedImportsModal, setFailedImportsModal] = useState<FailedImport[] | null>(null);
   const [activeTab, setActiveTab] = useState<'library' | 'arcs'>('library');
   const [appliedArcs, setAppliedArcs] = useState<AppliedArc[]>([]);
+  const [ownedMarketplaceEbooks, setOwnedMarketplaceEbooks] = useState<OwnedMarketplaceEbook[]>([]);
 
   useEffect(() => {
     if (token) {
       ArcService.getAppliedArcs().then(setAppliedArcs).catch(console.error);
+      fetchOwnedMarketplaceEbooks().then(setOwnedMarketplaceEbooks).catch(console.error);
     } else {
       setAppliedArcs([]);
+      setOwnedMarketplaceEbooks([]);
     }
   }, [token]);
 
@@ -376,6 +385,41 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
       setLibrary(updatedLibrary);
     }
   }, [arcBooks, libraryBooks, setLibrary]);
+
+  const marketplaceBooks = React.useMemo(() => {
+    if (!token) return [];
+    return ownedMarketplaceEbooks.map(
+      (item): Book => ({
+        hash: `mp_${item.ebookId}`,
+        title: item.title || 'Untitled Ebook',
+        author: item.authorName || 'Indie Author',
+        format: 'EPUB',
+        url: getMarketplaceReadUrl(item.ebookId, token),
+        coverImageUrl: item.coverUrl || null,
+        createdAt: item.purchasedAt ? new Date(item.purchasedAt).getTime() : Date.now(),
+        updatedAt: Date.now(),
+        readingStatus: 'unread',
+      }),
+    );
+  }, [ownedMarketplaceEbooks, token]);
+
+  useEffect(() => {
+    if (marketplaceBooks.length === 0) return;
+
+    const nonMpBooks = libraryBooks.filter((b) => !b.hash.startsWith('mp_'));
+    const updatedLibrary = [...nonMpBooks, ...marketplaceBooks];
+
+    const hasChanged =
+      libraryBooks.length !== updatedLibrary.length ||
+      marketplaceBooks.some((mb) => {
+        const existing = libraryBooks.find((b) => b.hash === mb.hash);
+        return !existing || existing.url !== mb.url;
+      });
+
+    if (hasChanged) {
+      setLibrary(updatedLibrary);
+    }
+  }, [marketplaceBooks, libraryBooks, setLibrary]);
 
   useEffect(() => {
     if (activeTab === 'arcs' && arcBooks.length === 0) {
@@ -1053,6 +1097,70 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
     // built inside the run so a queued run sees everything the previous one
     // imported.
     enqueueImportRun(() => importBooksRun(files, groupId, options));
+
+  const handledMarketplaceEbooksRef = useRef<Set<number>>(new Set());
+
+  const openMarketplaceEbook = useCallback(
+    async (ebookId: number) => {
+      if (!ebookId || Number.isNaN(ebookId) || handledMarketplaceEbooksRef.current.has(ebookId)) {
+        return;
+      }
+      handledMarketplaceEbooksRef.current.add(ebookId);
+      try {
+        const file = await downloadMarketplaceEbookFile(ebookId);
+        await importBooks([{ file }], undefined, { silent: false });
+      } catch (err) {
+        console.error('[Marketplace] Failed to import purchased ebook:', err);
+        handledMarketplaceEbooksRef.current.delete(ebookId);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  useEffect(() => {
+    const rawId = searchParams?.get('marketplaceEbookId');
+    if (rawId && libraryLoaded) {
+      const parsed = Number(rawId);
+      if (!Number.isNaN(parsed) && parsed > 0) {
+        void openMarketplaceEbook(parsed);
+      }
+    }
+  }, [searchParams, libraryLoaded, openMarketplaceEbook]);
+
+  useEffect(() => {
+    if (!isTauriAppPlatform() || !libraryLoaded) return;
+    let unlisten: (() => void) | undefined;
+    (async () => {
+      try {
+        const { onOpenUrl } = await import('@tauri-apps/plugin-deep-link');
+        unlisten = await onOpenUrl((urls) => {
+          for (const rawUrl of urls) {
+            try {
+              const parsed = new URL(rawUrl);
+              if (
+                parsed.protocol === 'yomi:' &&
+                (parsed.host === 'read' || parsed.pathname === '/read')
+              ) {
+                const idParam = parsed.searchParams.get('ebookId');
+                const ebookId = idParam ? Number(idParam) : NaN;
+                if (!Number.isNaN(ebookId) && ebookId > 0) {
+                  void openMarketplaceEbook(ebookId);
+                }
+              }
+            } catch {
+              // ignore malformed deep-link URLs
+            }
+          }
+        });
+      } catch {
+        // deep-link plugin unavailable in current environment
+      }
+    })();
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, [libraryLoaded, openMarketplaceEbook]);
 
   const importBooksRun = async (
     files: SelectedFile[],

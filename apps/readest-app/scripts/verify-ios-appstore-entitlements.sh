@@ -14,7 +14,7 @@
 set -euo pipefail
 
 IPA="${1:-src-tauri/gen/apple/build/arm64/Readest.ipa}"
-GROUP="group.com.biblophile.readest"
+GROUP="group.com.biblophile.yomi"
 EXTS=(ReadestWidget ShareExtension)
 
 if [ ! -f "$IPA" ]; then

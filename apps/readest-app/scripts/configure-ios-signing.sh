@@ -3,14 +3,22 @@ set -euo pipefail
 
 APPLE_TEAM_ID="${APPLE_TEAM_ID:-9W7R4BWG7X}"
 IOS_PROFILE_UUID="${IOS_PROFILE_UUID:-}"
+IOS_WIDGET_PROFILE_UUID="${IOS_WIDGET_PROFILE_UUID:-}"
 BUILD_NUM="${BUILD_NUMBER:-1}"
 
 echo "==> Configuring iOS Signing"
 echo "    Team ID: $APPLE_TEAM_ID"
 echo "    Profile UUID: $IOS_PROFILE_UUID"
+echo "    Widget Profile UUID: ${IOS_WIDGET_PROFILE_UUID:-<none>}"
 echo "    Build Number: $BUILD_NUM"
 
 mkdir -p src-tauri/gen/apple
+
+WIDGET_PROFILE_ENTRY=""
+if [ -n "$IOS_WIDGET_PROFILE_UUID" ]; then
+    WIDGET_PROFILE_ENTRY="        <key>com.biblophile.yomi.ReadestWidget</key>
+        <string>${IOS_WIDGET_PROFILE_UUID}</string>"
+fi
 
 cat << EOF > src-tauri/gen/apple/ExportOptions.plist
 <?xml version="1.0" encoding="UTF-8"?>
@@ -29,6 +37,7 @@ cat << EOF > src-tauri/gen/apple/ExportOptions.plist
     <dict>
         <key>com.biblophile.yomi</key>
         <string>${IOS_PROFILE_UUID}</string>
+${WIDGET_PROFILE_ENTRY}
     </dict>
     <key>uploadBitcode</key>
     <false/>
@@ -55,6 +64,7 @@ if [ -f "src-tauri/gen/apple/project.yml" ]; then
         sed -i "s/CFBundleVersion: .*/CFBundleVersion: \"$BUILD_NUM\"/" src-tauri/gen/apple/project.yml
         sed -i "s/PRODUCT_BUNDLE_IDENTIFIER:.*/PRODUCT_BUNDLE_IDENTIFIER: com.biblophile.yomi\n      CODE_SIGN_STYLE: Manual\n      PROVISIONING_PROFILE_SPECIFIER: \"${IOS_PROFILE_UUID}\"\n      CODE_SIGN_IDENTITY: \"Apple Distribution\"/" src-tauri/gen/apple/project.yml
     fi
+    APPLE_TEAM_ID="$APPLE_TEAM_ID" IOS_WIDGET_PROFILE_UUID="$IOS_WIDGET_PROFILE_UUID" python3 scripts/inject-ios-widget.py src-tauri/gen/apple/project.yml
     (cd src-tauri/gen/apple && env -u FORCE_COLOR xcodegen generate)
 fi
 
@@ -81,6 +91,7 @@ fi
 if [ "$HAS_ASSOC_DOMAINS" = true ]; then
     echo "==> Provisioning profile includes com.apple.developer.associated-domains; ensuring Universal Links entitlement"
     for ent in $(find src-tauri/gen/apple -name "*.entitlements" 2>/dev/null); do
+        if [[ "$ent" == *"ReadestWidget"* ]]; then continue; fi
         if ! /usr/libexec/PlistBuddy -c "Print :com.apple.developer.associated-domains" "$ent" >/dev/null 2>&1; then
             echo "    Adding com.apple.developer.associated-domains to $ent"
             /usr/libexec/PlistBuddy -c "Add :com.apple.developer.associated-domains array" "$ent" || true
@@ -94,6 +105,7 @@ else
     echo "    (To enable iOS Universal Links, enable 'Associated Domains' on com.biblophile.yomi in Apple Developer Portal and update IOS_PROVISIONING_PROFILE_BASE64)"
     echo "    Stripping com.apple.developer.associated-domains from entitlements to prevent xcodebuild code signing mismatch"
     for ent in $(find src-tauri/gen/apple -name "*.entitlements" 2>/dev/null); do
+        if [[ "$ent" == *"ReadestWidget"* ]]; then continue; fi
         if /usr/libexec/PlistBuddy -c "Print :com.apple.developer.associated-domains" "$ent" >/dev/null 2>&1; then
             echo "    Removing com.apple.developer.associated-domains from $ent"
             /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.associated-domains" "$ent" || true

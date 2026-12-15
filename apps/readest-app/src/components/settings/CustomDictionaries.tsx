@@ -26,6 +26,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useEnv } from '@/context/EnvContext';
 import { useAuth } from '@/context/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
+import { BRAND_NAME } from '@/services/branding';
 import { useFileSelector } from '@/hooks/useFileSelector';
 import { useCustomDictionaryStore } from '@/store/customDictionaryStore';
 import {
@@ -925,7 +926,8 @@ const CustomDictionaries: React.FC<CustomDictionariesProps> = ({ onBack }) => {
                   'Explains the selected text as it is used in the passage, in your translation target language.',
                 )
               : _(
-                  'Explains the selected text as it is used in the passage, in your translation target language, using Readest Cloud AI.',
+                  'Explains the selected text as it is used in the passage, in your translation target language, using {{brand}} Cloud AI.',
+                  { brand: BRAND_NAME },
                 )
           } ${_(
             'Turn it on above to ask with every lookup, or add the Context Dictionary tool to the selection toolbar to ask only when you tap it.',
@@ -1015,7 +1017,8 @@ const CustomDictionaries: React.FC<CustomDictionariesProps> = ({ onBack }) => {
                   'Collects the characters, places and events you have read about, without spoilers, using the AI Translator above.',
                 )
               : _(
-                  'Collects the characters, places and events you have read about, without spoilers, using Readest Cloud AI.',
+                  'Collects the characters, places and events you have read about, without spoilers, using {{brand}} Cloud AI.',
+                  { brand: BRAND_NAME },
                 )
           } ${_(
             'Turn it on above to show it with every lookup, or add the X-Ray tool to the selection toolbar to show it only when you tap it.',

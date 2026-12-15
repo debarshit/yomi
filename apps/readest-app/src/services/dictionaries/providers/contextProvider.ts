@@ -8,6 +8,7 @@
  */
 import i18n from '@/i18n/i18n';
 import { getAPIBaseUrl } from '@/services/environment';
+import { BRAND_NAME } from '@/services/branding';
 import {
   getAccessToken,
   getSignedInToken,
@@ -37,7 +38,7 @@ export const getContextTranslator = (): CustomTranslator | undefined => {
 const readestCloudAI = (token: string, feature: 'xray' | 'dictionary'): CustomTranslator => ({
   id: 'readest-cloud',
   type: 'openai-compatible',
-  name: 'Readest Cloud',
+  name: `${BRAND_NAME} Cloud`,
   // A full address: the AI SDK can't fetch the bare `/api` of a dev server.
   baseUrl: new URL(`${getAPIBaseUrl()}/ai`, window.location.href).href,
   apiKey: token,

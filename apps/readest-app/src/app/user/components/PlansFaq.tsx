@@ -21,9 +21,9 @@ const PlansFaq = () => {
       ),
     },
     {
-      q: _('What do Plus and Pro add?'),
+      q: _('What does Plus add?'),
       a: _(
-        'Plus takes cloud storage to 10 GB, translation to 150,000 characters a day through DeepL Pro, and AI credits to 50 a week. It also lifts the cap on AI read aloud hours and unlocks {{brand}} Voice, a set of premium read-aloud voices. Plus includes every Full Customization feature, and your support requests jump the queue. Pro raises the same three limits to 20 GB, 500,000 characters and 200 AI credits, unlocks the Pro-only {{brand}} Voice voices, and adds early access to new features and advanced AI tools.',
+        'Plus takes cloud storage to 10 GB, translation to 150,000 characters a day through DeepL Pro, and AI credits to 50 a week. It also lifts the cap on AI read aloud hours and unlocks {{brand}} Voice, third-party cloud sync (WebDAV, Google Drive, OneDrive, iCloud Drive or an S3-compatible bucket), custom AI translators and speech services, offline Read Aloud and Audiobookshelf downloads, Send to {{brand}} email, Anki sync/export, and trusted Nearby BookDrop pairing.',
         { brand: BRAND_NAME },
       ),
     },
@@ -31,19 +31,6 @@ const PlansFaq = () => {
       q: _('What are AI credits, and how many do X-Ray and lookups use?'),
       a: _(
         'AI credits pay for X-Ray and the Context Dictionary when they run on {{brand}} Cloud AI. With an AI model of your own set up, they use that instead and no credits. A credit is 10,000 tokens of text, and each token of the AI’s answer counts as 5. A Context Dictionary lookup uses about 0.1 to 0.3 credits. X-Ray reads the book in parts of about 2,000 words, each using about 0.5 to 1 credit, so a 100,000-word novel takes about 25 to 50 credits. A request that gets no answer costs nothing, and your credits renew 7 days after the week’s first request.',
-        { brand: BRAND_NAME },
-      ),
-    },
-    {
-      q: _('What is the Lifetime plan?'),
-      a: _(
-        'One-time purchases instead of a subscription, kept on your account for good. Lifetime comes as two separate packs, so you buy only the one you need. Storage packs add cloud storage and stack, so each one adds more space. The Full Customization pack unlocks a set of premium features, listed in the next answer. Each pack covers only its own part: storage packs add space, and the premium features come with Full Customization.',
-      ),
-    },
-    {
-      q: _('What does Full Customization unlock?'),
-      a: _(
-        'Full Customization is a one-time purchase that permanently unlocks {{brand}}’s premium features. Sync your library, reading progress and highlights through your own cloud storage (WebDAV, Google Drive, OneDrive, iCloud Drive or an S3-compatible bucket). Bring your own AI model or DeepL key as a custom translator, and your own OpenAI-compatible speech service for Read Aloud. An AI model of your own also runs the Context Dictionary and X-Ray; a DeepL key only translates. Download Read Aloud audio chapter by chapter, and books from your Audiobookshelf server, to use offline. Get a personal Send to {{brand}} email address that adds the books you email to it to your library, sync your vocabulary with Anki on Android or export it to Anki, and pair trusted devices so Nearby BookDrop transfers between them arrive without a prompt. Themes, fonts, layout and the other reading settings are free for everyone and don’t need it. Plus and Pro include all of these features.',
         { brand: BRAND_NAME },
       ),
     },
@@ -57,7 +44,7 @@ const PlansFaq = () => {
     {
       q: _('What happens if I cancel?'),
       a: _(
-        'Your plan runs to the end of the period you already paid for, then the account goes back to Free. What pauses is uploading new books above the free 500 MB storage limit, and syncing through a third-party cloud, which needs Plus, Pro or Full Customization.',
+        'Your plan runs to the end of the period you already paid for, then the account goes back to Free. What pauses is uploading new books above the free 500 MB storage limit, and syncing through a third-party cloud, which needs Plus.',
       ),
     },
     {
@@ -93,7 +80,7 @@ const PlansFaq = () => {
       <p className='text-base-content/70 text-center text-sm'>
         {_('Still have a question?')}{' '}
         <Link
-          href='/support'
+          href='https://biblophile.com/yomi/support'
           className='text-base-content font-medium underline underline-offset-2'
         >
           {_('Get in touch')}

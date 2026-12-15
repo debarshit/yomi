@@ -744,6 +744,15 @@ const IntegrationsPanel: React.FC = () => {
               status={hardcoverStatus}
               onClick={() => setSubPage('hardcover')}
             />
+            {/* Pagebound's API sends no CORS headers, so only native HTTP reaches it. */}
+            {isTauriAppPlatform() && (
+              <IntegrationRow
+                icon={RiBookmark3Line}
+                title={_('Pagebound')}
+                status={pageboundStatus}
+                onClick={() => setSubPage('pagebound')}
+              />
+            )}
             <IntegrationRow
               icon={RiBookMarkedLine}
               title={_('NeoDB')}

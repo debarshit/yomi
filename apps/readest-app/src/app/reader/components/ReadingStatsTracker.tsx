@@ -218,7 +218,7 @@ export default function ReadingStatsTracker({ bookKey }: { bookKey: string }) {
     );
   };
 
-  const openPageAt = (info: { current?: number; total: number } | undefined, range: any) => {
+  const openPageAt = (info: { current?: number; total: number } | undefined, range?: any) => {
     if (!info) return;
     const wordsRead = getWordsFromRange(range);
     void persist(

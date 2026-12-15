@@ -6,7 +6,6 @@ import {
   MessageSquare,
   Instagram,
   Bug,
-  HelpCircle,
   ArrowRight,
   ExternalLink,
   FileQuestion,

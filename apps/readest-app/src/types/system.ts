@@ -91,6 +91,12 @@ export interface SaveLibraryBooksOptions {
    * Use when subsequent state changes depend on this write having completed.
    */
   throwOnFailure?: boolean;
+  /**
+   * Books this save only records reading for. Every page turn stamps their
+   * rows, which says nothing about a delete made in another window or tab
+   * since: one deleted on disk stays deleted, and is reported.
+   */
+  reading?: { hashes: ReadonlySet<string>; onDeleted: (tombstone: Book) => void };
 }
 
 export interface AppService {
@@ -206,6 +212,7 @@ export interface AppService {
   deleteDictionary(dict: ImportedDictionary): Promise<void>;
   importBook(file: string | File, books: Book[], options?: ImportBookOptions): Promise<Book | null>;
   refreshBookMetadata(book: Book): Promise<boolean>;
+  extractBookCover(book: Book): Promise<Blob | null>;
   deleteBook(book: Book, deleteAction: DeleteAction): Promise<void>;
   uploadBook(book: Book, onProgress?: ProgressHandler): Promise<void>;
   uploadBookCover(book: Book, onProgress?: ProgressHandler): Promise<void>;
@@ -256,6 +263,7 @@ export interface AppService {
   saveFeeds(feeds: RssFeed[]): Promise<void>;
   loadLibraryBooks(): Promise<Book[]>;
   requestCoverThumbnail(book: Book): void;
+  getCoverThumbnailUrl(book: Book): string | null;
   saveLibraryBooks(books: Book[], options?: SaveLibraryBooksOptions): Promise<void>;
   getCoverImageUrl(book: Book): string;
   getCoverImageBlobUrl(book: Book): Promise<string>;

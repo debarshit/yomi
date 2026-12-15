@@ -57,6 +57,8 @@ import BooksGrid from './BooksGrid';
 import SettingsDialog from '@/components/settings/SettingsDialog';
 import AudiobookPairingDialog from './audiobook/AudiobookPairingDialog';
 import HardcoverLinkDialog from './hardcover/HardcoverLinkDialog';
+import PageboundLinkDialog from './pagebound/PageboundLinkDialog';
+import NeoDBLinkDialog from './neodb/NeoDBLinkDialog';
 import ModalPortal from '@/components/ModalPortal';
 import NotebookTransitionAlert from './notebook/NotebookTransitionAlert';
 
@@ -90,6 +92,8 @@ const ReaderContent: React.FC<{ ids?: string; settings: SystemSettings }> = ({ i
   const [showDetailsBook, setShowDetailsBook] = useState<Book | null>(null);
   const [audiobookBookKey, setAudiobookBookKey] = useState<string | null>(null);
   const [hardcoverLinkBookKey, setHardcoverLinkBookKey] = useState<string | null>(null);
+  const [pageboundLinkBookKey, setPageboundLinkBookKey] = useState<string | null>(null);
+  const [neodbLinkBookKey, setNeoDBLinkBookKey] = useState<string | null>(null);
   // What the render reads from the book data: which books are loaded, not their configs, which
   // change on every page turn.
   useBookDataStore((s) => s.getBookData(bookKeys?.[0] ?? '')?.book);
@@ -182,11 +186,23 @@ const ReaderContent: React.FC<{ ids?: string; settings: SystemSettings }> = ({ i
       const detail = event.detail as { bookKey?: string } | undefined;
       if (detail?.bookKey) setHardcoverLinkBookKey(detail.bookKey);
     };
+    const handleLinkPageboundBook = (event: CustomEvent) => {
+      const detail = event.detail as { bookKey?: string } | undefined;
+      if (detail?.bookKey) setPageboundLinkBookKey(detail.bookKey);
+    };
+    const handleLinkNeoDBBook = (event: CustomEvent) => {
+      const detail = event.detail as { bookKey?: string } | undefined;
+      if (detail?.bookKey) setNeoDBLinkBookKey(detail.bookKey);
+    };
     eventDispatcher.on('manage-audiobook', handleManageAudiobook);
     eventDispatcher.on('hardcover-link-book', handleLinkHardcoverBook);
+    eventDispatcher.on('pagebound-link-book', handleLinkPageboundBook);
+    eventDispatcher.on('neodb-link-book', handleLinkNeoDBBook);
     return () => {
       eventDispatcher.off('manage-audiobook', handleManageAudiobook);
       eventDispatcher.off('hardcover-link-book', handleLinkHardcoverBook);
+      eventDispatcher.off('pagebound-link-book', handleLinkPageboundBook);
+      eventDispatcher.off('neodb-link-book', handleLinkNeoDBBook);
     };
   }, []);
 
@@ -536,6 +552,15 @@ const ReaderContent: React.FC<{ ids?: string; settings: SystemSettings }> = ({ i
           bookKey={hardcoverLinkBookKey}
           onClose={() => setHardcoverLinkBookKey(null)}
         />
+      )}
+      {pageboundLinkBookKey && (
+        <PageboundLinkDialog
+          bookKey={pageboundLinkBookKey}
+          onClose={() => setPageboundLinkBookKey(null)}
+        />
+      )}
+      {neodbLinkBookKey && (
+        <NeoDBLinkDialog bookKey={neodbLinkBookKey} onClose={() => setNeoDBLinkBookKey(null)} />
       )}
       <Notebook />
       {showDetailsBook && (

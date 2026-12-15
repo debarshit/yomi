@@ -47,6 +47,7 @@ import Spinner from '@/components/Spinner';
 import ProfileHeader from './components/Header';
 import UserInfo from './components/UserInfo';
 import PlansComparison from './components/PlansComparison';
+import PlansFaq from './components/PlansFaq';
 import AccountActions from './components/AccountActions';
 import StorageManager from './components/StorageManager';
 import SharedLinksSection from './components/SharedLinksSection';
@@ -616,6 +617,9 @@ const ProfilePage = () => {
                         onSubscribe={handlePlanSubscribe}
                         onGiftCard={handleGiftCard}
                       />
+                    </div>
+                    <div className='px-6'>
+                      <PlansFaq />
                     </div>
                     <div className='flex flex-col gap-y-8 px-6'>
                       <AccountActions

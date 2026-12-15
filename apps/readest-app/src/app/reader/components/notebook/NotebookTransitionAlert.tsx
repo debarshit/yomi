@@ -1,4 +1,5 @@
 import React from 'react';
+import { getDirFromUILanguage } from '@/utils/rtl';
 import { useTranslation } from '@/hooks/useTranslation';
 import { BRAND_NAME } from '@/services/branding';
 
@@ -35,7 +36,10 @@ const NotebookTransitionAlert: React.FC<NotebookTransitionAlertProps> = ({
           )}
         </p>
       </div>
-      <div className='flex flex-wrap items-center justify-end gap-2' dir='ltr'>
+      <div
+        className='flex flex-wrap items-center justify-end gap-2'
+        dir={getDirFromUILanguage() === 'rtl' ? 'rtl' : 'ltr'}
+      >
         <button type='button' className='eink-bordered btn btn-ghost btn-sm' onClick={onKeepOpen}>
           {_('Keep open')}
         </button>

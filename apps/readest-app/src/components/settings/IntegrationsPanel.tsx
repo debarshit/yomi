@@ -8,6 +8,8 @@ import {
   RiRssLine,
   RiBookReadLine,
   RiBook3Line,
+  RiBookmark3Line,
+  RiBookMarkedLine,
   RiFileList3Line,
   RiMarkdownLine,
   RiDiscordLine,
@@ -56,6 +58,8 @@ import GrimmoryForm from './integrations/GrimmoryForm';
 import KOSyncForm from './integrations/KOSyncForm';
 import ReadwiseForm from './integrations/ReadwiseForm';
 import HardcoverForm from './integrations/HardcoverForm';
+import PageboundForm from './integrations/PageboundForm';
+import NeoDBForm from './integrations/NeoDBForm';
 import NotionForm from './integrations/NotionForm';
 import ObsidianForm from './integrations/ObsidianForm';
 import SendToReadestForm from './integrations/SendToReadestForm';
@@ -98,6 +102,7 @@ type SubPage =
   | 'readwise'
   | 'hardcover'
   | 'pagebound'
+  | 'neodb'
   | 'notion'
   | 'obsidian'
   | 'opds'
@@ -252,6 +257,7 @@ const IntegrationsPanel: React.FC = () => {
       requestedSubPage === 'readwise' ||
       requestedSubPage === 'hardcover' ||
       requestedSubPage === 'pagebound' ||
+      requestedSubPage === 'neodb' ||
       requestedSubPage === 'notion' ||
       requestedSubPage === 'opds' ||
       requestedSubPage === 'audiobookshelf' ||
@@ -459,6 +465,18 @@ const IntegrationsPanel: React.FC = () => {
         <HardcoverForm onBack={() => setSubPage(null)} />
       </div>
     );
+  if (subPage === 'pagebound')
+    return (
+      <div className='my-4 w-full'>
+        <PageboundForm onBack={() => setSubPage(null)} />
+      </div>
+    );
+  if (subPage === 'neodb')
+    return (
+      <div className='my-4 w-full'>
+        <NeoDBForm onBack={() => setSubPage(null)} />
+      </div>
+    );
   if (subPage === 'notion')
     return (
       <div className='my-4 w-full'>
@@ -530,6 +548,14 @@ const IntegrationsPanel: React.FC = () => {
 
   const readwiseStatus = settings.readwise?.enabled ? _('Connected') : _('Not connected');
   const hardcoverStatus = settings.hardcover?.enabled ? _('Connected') : _('Not connected');
+  const pageboundStatus =
+    settings.pagebound?.enabled && settings.pagebound.refreshToken
+      ? _('Connected')
+      : _('Not connected');
+  const neodbStatus =
+    settings.neodb?.enabled && settings.neodb.accessToken
+      ? _('Connected as {{user}}', { user: settings.neodb.username })
+      : _('Not connected');
   const notionStatus =
     settings.notion?.enabled && settings.notion.accessToken && settings.notion.databaseId
       ? _('Connected')
@@ -717,6 +743,12 @@ const IntegrationsPanel: React.FC = () => {
               title={_('Hardcover')}
               status={hardcoverStatus}
               onClick={() => setSubPage('hardcover')}
+            />
+            <IntegrationRow
+              icon={RiBookMarkedLine}
+              title={_('NeoDB')}
+              status={neodbStatus}
+              onClick={() => setSubPage('neodb')}
             />
             <IntegrationRow
               icon={RiFileList3Line}
@@ -927,7 +959,7 @@ const IntegrationRow: React.FC<IntegrationRowProps> = ({ icon: Icon, title, stat
       type='button'
       onClick={onClick}
       className={clsx(
-        'group flex w-full items-center gap-3 px-4 py-3 text-left',
+        'group flex w-full items-center gap-3 px-4 py-3 text-start',
         'transition-colors duration-150',
         'focus-visible:ring-base-content/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset',
       )}
@@ -946,7 +978,7 @@ const IntegrationRow: React.FC<IntegrationRowProps> = ({ icon: Icon, title, stat
         <SettingLabel>{title}</SettingLabel>
         <span className='text-base-content/65 truncate text-[0.85em]'>{status}</span>
       </div>
-      <MdChevronRight className='text-base-content/50 h-5 w-5 flex-shrink-0' />
+      <MdChevronRight className='text-base-content/50 h-5 w-5 shrink-0 rtl:-scale-x-100' />
     </button>
   );
 };
@@ -991,8 +1023,8 @@ const CloudProviderRow: React.FC<CloudProviderRowProps> = ({
         type='button'
         onClick={onOpen}
         className={clsx(
-          'flex min-w-0 flex-1 items-center gap-3 text-left',
-          'focus-visible:ring-base-content/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset',
+          'flex min-w-0 flex-1 items-center gap-3 text-start',
+          'focus-visible:ring-base-content/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset',
         )}
       >
         <span
@@ -1029,7 +1061,7 @@ const CloudProviderRow: React.FC<CloudProviderRowProps> = ({
           'focus-visible:ring-base-content/15 focus-visible:outline-none focus-visible:ring-2',
         )}
       >
-        <MdChevronRight className='h-5 w-5' />
+        <MdChevronRight className='h-5 w-5 rtl:-scale-x-100' />
       </button>
     </div>
   );
@@ -1056,7 +1088,7 @@ const IntegrationToggleRow: React.FC<IntegrationToggleRowProps> = ({
   onChange,
 }) => {
   return (
-    <label className='flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left'>
+    <label className='flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-start'>
       <span
         className={clsx(
           'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full',

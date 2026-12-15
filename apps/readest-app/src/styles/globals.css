@@ -565,17 +565,6 @@
     left: 20px;
   }
 
-  .ui-rtl .dropdown-end > :where(.dropdown-content) {
-    inset-inline-end: auto;
-    inset-inline-start: 0;
-  }
-
-  .ui-rtl .settings-menu,
-  .ui-rtl .view-menu {
-    inset-inline-end: auto;
-    inset-inline-start: 0;
-  }
-
   .ui-rtl .dropdown-content,
   .ui-rtl .settings-menu,
   .ui-rtl .view-menu {
@@ -1859,4 +1848,27 @@
 [data-eink='true'] .bookshelf-group-target {
   animation: none;
   transition: none;
+}
+
+/* The native turn sheet covers the turning cell, so its webview does not repaint while it plays. */
+[data-native-turn-frozen] foliate-view {
+  visibility: hidden;
+}
+
+/* Plans FAQ: slide an answer open where the browser can animate to an `auto`
+   height. Elsewhere, with reduced motion and on e-ink, it opens at once. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-eink='true']) .faq-item {
+    interpolate-size: allow-keywords;
+  }
+  html:not([data-eink='true']) .faq-item::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    transition:
+      block-size 0.25s ease,
+      content-visibility 0.25s allow-discrete;
+  }
+  html:not([data-eink='true']) .faq-item[open]::details-content {
+    block-size: auto;
+  }
 }

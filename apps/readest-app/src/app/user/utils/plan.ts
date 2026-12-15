@@ -1,5 +1,6 @@
 import type { StripeAvailablePlan } from '@/libs/payment/stripe/client';
 import type { AvailablePlan, PlanInterval, PlanType, QuotaFeature, UserPlan } from '@/types/quota';
+import { WEEKLY_AI_CREDITS } from '@/services/constants';
 import { stubTranslation as _ } from '@/utils/misc';
 import type { RegionPricing } from './regionalPricing';
 
@@ -269,6 +270,7 @@ export function getPlanDetails(
         limits: {
           [_('Cloud Sync Storage')]: '500 MB',
           [_('AI Translations (per day)')]: '10K',
+          [_('AI Credits (per week)')]: WEEKLY_AI_CREDITS.free,
           // YOMI: rejected upstream free-plan 3-device limit.
         },
       };
@@ -375,6 +377,7 @@ export function getPlanDetails(
         limits: {
           [_('Cloud Sync Storage')]: '10 GB',
           [_('AI Translations (per day)')]: '150K',
+          [_('AI Credits (per week)')]: WEEKLY_AI_CREDITS.plus,
           // YOMI: rejected upstream device limit.
         },
       };
@@ -422,6 +425,7 @@ export function getPlanDetails(
         limits: {
           [_('Cloud Sync Storage')]: '20 GB',
           [_('AI Translations (per day)')]: '500K',
+          [_('AI Credits (per week)')]: WEEKLY_AI_CREDITS.pro,
           // YOMI: rejected upstream device limit.
         },
       };

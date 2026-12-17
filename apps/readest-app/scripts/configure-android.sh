@@ -18,6 +18,9 @@ mkdir -p "$TARGET_JAVA_DIR"
 cp "$OVERRIDES_DIR/MainActivity.kt" "$TARGET_JAVA_DIR/MainActivity.kt"
 echo "    Installed MainActivity.kt -> $TARGET_JAVA_DIR/MainActivity.kt"
 
+cp "$OVERRIDES_DIR/StylusBarrelEraser.kt" "$TARGET_JAVA_DIR/StylusBarrelEraser.kt"
+echo "    Installed StylusBarrelEraser.kt -> $TARGET_JAVA_DIR/StylusBarrelEraser.kt"
+
 # If an old template MainActivity.kt was generated in com/bilingify/readest, remove it to prevent duplicate class conflicts
 if [ -d "$GEN_ANDROID_DIR/app/src/main/java/com/bilingify/readest" ]; then
   rm -rf "$GEN_ANDROID_DIR/app/src/main/java/com/bilingify/readest"

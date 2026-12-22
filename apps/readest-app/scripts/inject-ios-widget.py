@@ -4,9 +4,11 @@ into src-tauri/gen/apple/project.yml (which `tauri ios init` regenerates).
 Uses only Python stdlib so it works in any macOS / CI environment.
 """
 
+import json
 import os
 import re
 import sys
+from pathlib import Path
 
 PROJECT_YML = sys.argv[1] if len(sys.argv) > 1 else "src-tauri/gen/apple/project.yml"
 TEAM_ID = os.environ.get("APPLE_TEAM_ID", "9W7R4BWG7X")
@@ -18,6 +20,19 @@ with open(PROJECT_YML, "r", encoding="utf-8") as f:
 if "ReadestWidget:" in content:
     print("==> ReadestWidget already present in project.yml")
     sys.exit(0)
+
+# Match the parent app's CFBundleShortVersionString so App Store Connect does
+# not reject the extension for a version mismatch with Readest_iOS.
+app_version = None
+ver_match = re.search(r'CFBundleShortVersionString:\s*"?([^\s"\n]+)"?', content)
+if ver_match:
+    app_version = ver_match.group(1)
+else:
+    pkg_json = Path(PROJECT_YML).resolve().parents[3] / "package.json"
+    if pkg_json.is_file():
+        with open(pkg_json, "r", encoding="utf-8") as f:
+            app_version = json.load(f).get("version")
+app_version = app_version or "1.0"
 
 # 1. Inject CODE_SIGN_ENTITLEMENTS and Swift embedding settings into the main
 #    app target's `settings: base:` block.
@@ -75,6 +90,7 @@ widget_target = f"""
       path: ReadestWidget/Info.plist
       properties:
         CFBundleDisplayName: Yomi
+        CFBundleShortVersionString: "{app_version}"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

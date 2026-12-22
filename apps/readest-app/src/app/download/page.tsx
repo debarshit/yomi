@@ -353,6 +353,38 @@ export default function DownloadPage() {
           </div>
         </div>
 
+        {/* Biblophile Ecosystem Sync Pitch */}
+        <div className='rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 sm:p-8 mb-16 shadow-sm'>
+          <div className='max-w-2xl mb-6'>
+            <div className='text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-1'>
+              Connected with Biblophile
+            </div>
+            <h2 className='text-xl sm:text-2xl font-bold'>More than an offline reader</h2>
+            <p className='text-sm text-neutral-600 dark:text-neutral-400 mt-1'>
+              Sign in with your Biblophile account to connect your reading app with your book
+              tracker and library.
+            </p>
+          </div>
+          <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+            <div className='rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950/60 p-5'>
+              <h3 className='text-sm font-bold mb-1.5'>
+                Highlights &amp; Reading Streaks Auto-Sync
+              </h3>
+              <p className='text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed'>
+                Every highlight, note, and reading session in Yomi syncs directly to your Biblophile
+                journal and daily reading streak—no manual logging.
+              </p>
+            </div>
+            <div className='rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950/60 p-5'>
+              <h3 className='text-sm font-bold mb-1.5'>Seamless Biblophile Bookshop Access</h3>
+              <p className='text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed'>
+                Ebooks purchased on Biblophile Bookshop and Biblophile Imprint appear straight in
+                your Yomi library—ready to read with zero file transfers.
+              </p>
+            </div>
+          </div>
+        </div>
+
         {/* Release notes & GitHub section
         <div className='rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100/60 dark:bg-neutral-900/60 p-8 text-center max-w-2xl mx-auto'>
           <h3 className='text-lg font-bold mb-2'>

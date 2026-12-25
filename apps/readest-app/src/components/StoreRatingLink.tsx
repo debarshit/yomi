@@ -5,8 +5,9 @@ import { useResponsiveSize } from '@/hooks/useResponsiveSize';
 import { BRAND_NAME } from '@/services/branding';
 import Link from './Link';
 
-const APP_STORE_REVIEW_URL = 'apps.apple.com/app/id6738622779?action=write-review';
-const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.bilingify.readest';
+const APP_STORE_REVIEW_URL =
+  'apps.apple.com/be/app/yomi-by-biblophile/id6808108479?action=write-review';
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.biblophile.yomi';
 
 /** Opens the store this build came from to rate it. Absent from other builds. */
 const StoreRatingLink = () => {

@@ -313,20 +313,20 @@ describe('AboutWindow store rating link', () => {
       'Google Play on Android',
       { isAndroidApp: true, distChannel: 'playstore' },
       'Rate Yomi on Google Play',
-      'https://play.google.com/store/apps/details?id=com.bilingify.readest',
+      'https://play.google.com/store/apps/details?id=com.biblophile.yomi',
     ],
     [
       'the App Store on iOS',
       { isIOSApp: true, distChannel: 'appstore' },
       'Rate Yomi on the App Store',
-      'https://apps.apple.com/app/id6738622779?action=write-review',
+      'https://apps.apple.com/be/app/yomi-by-biblophile/id6808108479?action=write-review',
     ],
     [
       // An https link opens the browser on macOS, where no review can be written.
       'the App Store on macOS',
       { isMacOSApp: true, distChannel: 'appstore' },
       'Rate Yomi on the App Store',
-      'macappstore://apps.apple.com/app/id6738622779?action=write-review',
+      'macappstore://apps.apple.com/be/app/yomi-by-biblophile/id6808108479?action=write-review',
     ],
   ])('opens %s', async (_store, appService, name, href) => {
     mockEnv.appService = appService;

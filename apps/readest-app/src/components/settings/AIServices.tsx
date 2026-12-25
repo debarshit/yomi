@@ -8,6 +8,7 @@ import {
   useCustomTranslatorStore,
 } from '@/store/customTranslatorStore';
 import { isCustomTranslatorAllowed, isSelfHosted } from '@/utils/access';
+import { BRAND_NAME } from '@/services/branding';
 import { getTargetLang } from '@/utils/misc';
 import { navigateToLogin, navigateToProfile } from '@/utils/nav';
 import { BoxedList, NavigationRow, Tips } from './primitives';
@@ -72,7 +73,7 @@ const AIServices: React.FC<{ parentLabel: string; onBack: () => void }> = ({
           <BoxedList>
             {hasCloud && (
               <NavigationRow
-                title={_('Readest Cloud AI')}
+                title={_('{{brand}} Cloud AI', { brand: BRAND_NAME })}
                 status={user ? _('Included with your account') : _('Sign in to use it.')}
                 onClick={openAccount}
               />
@@ -110,7 +111,8 @@ const AIServices: React.FC<{ parentLabel: string; onBack: () => void }> = ({
         {hasCloud && (
           <li>
             {_(
-              'Readest Cloud AI works with Context Dictionary and X-Ray, not translation, and uses your weekly AI credits',
+              '{{brand}} Cloud AI works with Context Dictionary and X-Ray, not translation, and uses your weekly AI credits',
+              { brand: BRAND_NAME },
             )}
           </li>
         )}

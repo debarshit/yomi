@@ -312,20 +312,20 @@ describe('AboutWindow store rating link', () => {
     [
       'Google Play on Android',
       { isAndroidApp: true, distChannel: 'playstore' },
-      'Rate Readest on Google Play',
+      'Rate Yomi on Google Play',
       'https://play.google.com/store/apps/details?id=com.bilingify.readest',
     ],
     [
       'the App Store on iOS',
       { isIOSApp: true, distChannel: 'appstore' },
-      'Rate Readest on the App Store',
+      'Rate Yomi on the App Store',
       'https://apps.apple.com/app/id6738622779?action=write-review',
     ],
     [
       // An https link opens the browser on macOS, where no review can be written.
       'the App Store on macOS',
       { isMacOSApp: true, distChannel: 'appstore' },
-      'Rate Readest on the App Store',
+      'Rate Yomi on the App Store',
       'macappstore://apps.apple.com/app/id6738622779?action=write-review',
     ],
   ])('opens %s', async (_store, appService, name, href) => {
@@ -345,6 +345,6 @@ describe('AboutWindow store rating link', () => {
     mockEnv.appService = appService;
     await openDialog();
 
-    expect(screen.queryByRole('link', { name: /Rate Readest/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Rate Yomi/ })).toBeNull();
   });
 });

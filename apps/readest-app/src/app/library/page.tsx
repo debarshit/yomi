@@ -2468,7 +2468,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
                       isSelectMode={isSelectMode}
                       isSelectAll={isSelectAll}
                       isSelectNone={isSelectNone}
-                      onScrollerRef={handleScrollerRef}
+                      onScrollerRef={setScroller}
                       handleImportBooks={setImportMenuAnchor}
                       handleBookUpload={handleBookUpload}
                       handleBookDownload={handleBookDownload}
@@ -2511,7 +2511,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
                     isSelectMode={false}
                     isSelectAll={false}
                     isSelectNone={false}
-                    onScrollerRef={handleScrollerRef}
+                    onScrollerRef={setScroller}
                     handleImportBooks={setImportMenuAnchor}
                     handleBookUpload={async () => false}
                     handleBookDownload={async () => false}

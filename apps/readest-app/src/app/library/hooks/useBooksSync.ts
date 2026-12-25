@@ -298,9 +298,6 @@ export const useBooksSync = () => {
         }
         mergedBook.coverHash = cover.coverHash;
         mergedBook.coverUpdatedAt = cover.coverUpdatedAt;
-        if (coverRefreshHashes.has(oldBook.hash)) {
-          mergedBook.coverImageUrl = await appService?.generateCoverImageUrl(mergedBook);
-        }
         // The metadata group merges on its own metadataUpdatedAt clock so a
         // metadata edit survives losing whole-row LWW to page-turn progress
         // (issue #5438). Null means neither side is fresher — the row-level

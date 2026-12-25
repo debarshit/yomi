@@ -62,6 +62,7 @@ import PageboundLinkDialog from './pagebound/PageboundLinkDialog';
 import NeoDBLinkDialog from './neodb/NeoDBLinkDialog';
 import AniListLinkDialog from './anilist/AniListLinkDialog';
 import ModalPortal from '@/components/ModalPortal';
+import LocalSendManager from '@/components/localsend/LocalSendManager';
 import NotebookTransitionAlert from './notebook/NotebookTransitionAlert';
 import OpeningCover from './OpeningCover';
 

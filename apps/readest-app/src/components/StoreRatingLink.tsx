@@ -2,6 +2,7 @@ import { MdStarBorder } from 'react-icons/md';
 import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useResponsiveSize } from '@/hooks/useResponsiveSize';
+import { BRAND_NAME } from '@/services/branding';
 import Link from './Link';
 
 const APP_STORE_REVIEW_URL = 'apps.apple.com/app/id6738622779?action=write-review';
@@ -31,7 +32,9 @@ const StoreRatingLink = () => {
           <MdStarBorder key={star} size={starSize} />
         ))}
       </span>
-      {isPlayStore ? _('Rate Readest on Google Play') : _('Rate Readest on the App Store')}
+      {isPlayStore
+        ? _('Rate {{brand}} on Google Play', { brand: BRAND_NAME })
+        : _('Rate {{brand}} on the App Store', { brand: BRAND_NAME })}
     </Link>
   );
 };

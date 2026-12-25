@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import React, { useState } from 'react';
+import { BRAND_NAME } from '@/services/branding';
 import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { isWebAppPlatform } from '@/services/environment';
@@ -160,7 +161,11 @@ const DropboxForm: React.FC = () => {
       <div className='flex justify-end pt-1'>{connectButton(_('Connect'))}</div>
       <Tips>
         <li>{_('Sign-in opens in your browser.')}</li>
-        <li>{_('Readest only accesses the files it creates in your Dropbox.')}</li>
+        <li>
+          {_('{{brand}} only accesses the files it creates in your Dropbox.', {
+            brand: BRAND_NAME,
+          })}
+        </li>
       </Tips>
     </div>
   );

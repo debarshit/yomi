@@ -127,7 +127,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     let added = 0;
     let insertedId: string | null = null;
     if (existingRecord) {
-      objSize = existingRecord.file_size;
       if (getStorageType() === 's3' && existingRecord.file_size !== fileSize) {
         const { error: resizeError } = await supabase
           .from('files')

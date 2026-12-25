@@ -50,7 +50,6 @@ import { uniqueId } from '@/utils/misc';
 import { ArcService } from '@/services/arcService';
 import { getAccessToken } from '@/utils/access';
 import { isWebAppPlatform } from '@/services/environment';
-import { Book } from '@/types/book';
 import { getWidePages, type WidePagesOptions } from '@/utils/spread';
 
 interface ActiveReadingSession {

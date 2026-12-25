@@ -330,7 +330,13 @@ export class ABSClient {
         `/api/libraries/${libraryId}/items?limit=${PAGE_SIZE}&page=${page}`,
       );
       items.push(...data.results);
-      if (data.results.length === 0 || items.length >= data.total) break;
+      if (items.length >= data.total) break;
+      // Taken as the whole library, a partial list would remove the rest from the shelf.
+      if (data.results.length === 0) {
+        throw new Error(
+          `Audiobookshelf library ${libraryId} returned empty page ${page} (${items.length}/${data.total})`,
+        );
+      }
       page += 1;
     }
     const results = await runWithConcurrency(items, EXPANDED_ITEM_CONCURRENCY, async (item) =>
@@ -381,14 +387,15 @@ export class ABSClient {
     });
   }
 
+  /** Without a payload, Audiobookshelf closes the session and leaves the progress alone. */
   async closeSession(
     sessionId: string,
-    payload: { currentTime: number; timeListened: number; duration: number },
+    payload?: { currentTime: number; timeListened: number; duration: number },
   ): Promise<void> {
     await this.#send(`/api/session/${sessionId}/close`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(payload ?? {}),
     });
   }
 

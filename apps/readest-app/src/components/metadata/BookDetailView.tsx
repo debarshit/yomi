@@ -30,9 +30,10 @@ import {
   formatTitle,
   getBookPageCount,
   getContributorNames,
-  getSeriesIndex,
+  seriesLabel,
 } from '@/utils/book';
 import { isFeedBook } from '@/services/rss/feedBookUrl';
+import { isBookOrbitSyncedBook } from '@/services/bookorbit/librarySync';
 import { saveSysSettings } from '@/helpers/settings';
 import BookCover from '@/components/BookCover';
 import BookCoverViewer, { useBookCoverViewer } from '@/components/BookCoverViewer';
@@ -55,6 +56,7 @@ interface BookDetailViewProps {
   onDelete?: () => void;
   onDeleteCloudBackup?: () => void;
   onDeleteLocalCopy?: () => void;
+  onPreview?: () => void;
   onDownload?: () => void;
   onUpload?: () => void;
   onShare?: () => void;
@@ -77,6 +79,7 @@ const BookDetailView: React.FC<BookDetailViewProps> = ({
   onDelete,
   onDeleteCloudBackup,
   onDeleteLocalCopy,
+  onPreview,
   onDownload,
   onUpload,
   onShare,
@@ -217,17 +220,22 @@ const BookDetailView: React.FC<BookDetailViewProps> = ({
                 <MdOutlineEdit className='hover:fill-blue-500' />
               </button>
             )}
-            {book.uploadedAt && onDownload && (
+            {(book.uploadedAt || isBookOrbitSyncedBook(book)) && onDownload && (
               <button onClick={onDownload} title={_('Download from Cloud')}>
                 <MdOutlineCloudDownload className='fill-base-content' />
               </button>
             )}
-            {/* A feed book is fileless — there is nothing to push (#5307). */}
-            {book.downloadedAt && !isFeedBook(book) && onUpload && (
-              <button onClick={onUpload} title={_('Upload to Cloud')}>
-                <MdOutlineCloudUpload className='fill-base-content' />
-              </button>
-            )}
+            {/* A feed book is fileless — there is nothing to push (#5307). An
+                imported M4B stays on the device (#9153). */}
+            {book.downloadedAt &&
+              !isFeedBook(book) &&
+              !isBookOrbitSyncedBook(book) &&
+              book.format !== 'M4B' &&
+              onUpload && (
+                <button onClick={onUpload} title={_('Upload to Cloud')}>
+                  <MdOutlineCloudUpload className='fill-base-content' />
+                </button>
+              )}
             {onDownloadOffline && !book.absDownloadedAt && (
               <button
                 onClick={onDownloadOffline}
@@ -302,6 +310,9 @@ const BookDetailView: React.FC<BookDetailViewProps> = ({
                     openExternalUrl(getBiblophileSearchUrl(getBookBiblophileQuery(book)))
                   }
                 />
+                {onPreview && book.format === 'CBZ' && (hasLocalFile || book.url) && (
+                  <MenuItem noIcon transient label={_('Private Preview')} onClick={onPreview} />
+                )}
                 {onRefreshMetadata && (
                   <MenuItem
                     noIcon
@@ -320,7 +331,7 @@ const BookDetailView: React.FC<BookDetailViewProps> = ({
                     onClick={onRefreshCover}
                   />
                 )}
-                {onShare && (
+                {onShare && book.format !== 'M4B' && (
                   <MenuItem
                     noIcon
                     transient
@@ -526,7 +537,7 @@ const BookDetailView: React.FC<BookDetailViewProps> = ({
                 <div className='overflow-hidden pe-1 text-end'>
                   <span className='font-bold'>{_('Series Index')}</span>
                   <p className='text-neutral-content text-sm'>
-                    {getSeriesIndex(metadata?.seriesIndex) ?? _('Unknown')}
+                    {seriesLabel({ ...book, metadata: metadata ?? undefined }) ?? _('Unknown')}
                   </p>
                 </div>
               </div>

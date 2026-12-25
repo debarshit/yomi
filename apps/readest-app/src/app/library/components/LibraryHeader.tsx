@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { useMediaQuery } from 'react-responsive';
 import { FaChevronDown, FaSearch } from 'react-icons/fa';
 import { MdClose, MdHistory, MdManageSearch } from 'react-icons/md';
 import { PiPlus } from 'react-icons/pi';
@@ -27,6 +28,7 @@ import {
   loadLibrarySearchHistory,
   removeLibrarySearchHistory,
 } from '../utils/searchHistory';
+import { useSearchPlaceholder } from '../hooks/useSearchPlaceholder';
 import SettingsMenu from './SettingsMenu';
 import ImportMenu from './ImportMenu';
 import LibrarySearchOptionsMenu from './LibrarySearchOptionsMenu';
@@ -87,6 +89,7 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
   const iconSize18 = useResponsiveSize(18);
   const { safeAreaInsets: insets, isIPhoneDuo } = useThemeStore();
   const isRtl = getDirFromUILanguage() === 'rtl';
+  const isPhone = useMediaQuery({ maxWidth: 480 });
 
   useShortcuts({
     onToggleSelectMode,
@@ -137,6 +140,22 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
 
   const windowButtonVisible = appService?.hasWindowBar && !isTrafficLightVisible;
   const currentBooksCount = currentBookshelf.length;
+  const searchPlaceholder = useSearchPlaceholder(
+    searchInputRef,
+    [
+      ...(searchTarget === 'text' && !isPhone
+        ? [_('Search contents in {{count}} Book(s)...', { count: currentBooksCount })]
+        : []),
+      ...(currentBooksCount > 1
+        ? [
+            _('Search in {{count}} Book(s)...', { count: currentBooksCount }),
+            _('{{count}} book(s)', { count: currentBooksCount }),
+          ]
+        : [_('Search Books...'), _('Search...')]),
+    ],
+    currentBooksCount,
+    !!insets && !searchQuery,
+  );
 
   if (!insets) return null;
 
@@ -229,15 +248,7 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
                   }
                 }
               }}
-              placeholder={
-                searchTarget === 'text'
-                  ? _('Search contents in {{count}} Book(s)...', { count: currentBooksCount })
-                  : currentBooksCount > 1
-                    ? _('Search in {{count}} Book(s)...', {
-                        count: currentBooksCount,
-                      })
-                    : _('Search Books...')
-              }
+              placeholder={searchPlaceholder}
               onChange={handleSearchChange}
               spellCheck='false'
               className={clsx(
@@ -246,7 +257,9 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
                   ? 'pe-20'
                   : searchQuery
                     ? 'pe-40 max-[361px]:pe-28'
-                    : 'pe-32',
+                    : isPhone
+                      ? 'pe-24'
+                      : 'pe-32',
                 'bg-base-300/45 border-0',
                 'font-sans text-sm font-light',
                 'placeholder:text-base-content/50 truncate',
@@ -283,7 +296,7 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
           <div
             className={clsx(
               'text-base-content/50 absolute flex items-center gap-1',
-              searchTarget === 'text' ? 'end-14' : 'end-7',
+              searchTarget === 'text' ? 'end-14' : isPhone ? 'end-1.5' : 'end-7',
             )}
           >
             {searchQuery && (
@@ -327,7 +340,10 @@ const LibraryHeader: React.FC<LibraryHeaderProps> = ({
                   onClick={onToggleSelectMode}
                   aria-label={_('Select Books')}
                   title={_('Select Books')}
-                  className='touch-target focus-visible:ring-base-content/15 ms-3 flex h-8 min-h-8 w-8 items-center justify-center rounded-full focus-visible:outline-hidden focus-visible:ring-2'
+                  className={clsx(
+                    'touch-target focus-visible:ring-base-content/15 flex h-8 min-h-8 items-center justify-center rounded-full focus-visible:outline-hidden focus-visible:ring-2',
+                    isPhone ? 'ms-1 w-7.5' : 'ms-3 w-8',
+                  )}
                 >
                   {isSelectMode ? (
                     <PiSelectionAllFill role='none' className='text-base-content/60 h-6 w-6' />

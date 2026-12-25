@@ -221,6 +221,10 @@
           "name": "file4",
           "index": 4,
           "takesValue": true
+        },
+        {
+          "name": "autostart",
+          "description": "Launched at Windows sign-in"
         }
       ]
     },
@@ -241,6 +245,10 @@
           "appLink": false
         },
         {
+          "scheme": ["readest-dropbox"],
+          "appLink": false
+        },
+        {
           "scheme": ["com.googleusercontent.apps.778512376374-c77e1h67f9olh2umkkoa4su85r0ajkms"],
           "appLink": false
         }
@@ -250,6 +258,8 @@
           "yomi",
           "readest",
           "readest-onedrive",
+          "readest-dropbox",
+          "opds",
           "com.googleusercontent.apps.778512376374-c77e1h67f9olh2umkkoa4su85r0ajkms"
         ]
       }

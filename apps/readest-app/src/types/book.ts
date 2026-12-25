@@ -1,5 +1,5 @@
 import type { TTSPacks } from '@/utils/ttsPacks';
-import type { InkStroke } from '@/services/handwriting/model';
+import type { InkMeta, InkStroke } from '@/services/handwriting/model';
 import { BookMetadata } from '@/libs/document';
 import { TTSHighlightOptions } from '@/services/tts/types';
 import { TTSHighlightGranularity } from '@/services/tts/types';
@@ -27,8 +27,12 @@ export type BookFormat =
   // Streaming audiobook from an OPDS catalog; filePath is opdsaudio://<encoded entry> (#6224)
   | 'OPDSAUDIO'
   // Streaming audiobook from BookOrbit's audiobook API; filePath is bookorbit://<bookId> (#6224)
-  | 'BOOKORBIT';
-export type BookNoteType = 'bookmark' | 'annotation' | 'excerpt' | 'notebook' | 'ink';
+  | 'BOOKORBIT'
+  // An audiobook imported from an M4B file and stored on the device (#9153)
+  | 'M4B';
+// A `form` note is the answer in one of the book's own form fields (see
+// app/reader/utils/formFields); it is listed nowhere.
+export type BookNoteType = 'bookmark' | 'annotation' | 'excerpt' | 'notebook' | 'ink' | 'form';
 export type ReadingStatus = 'unread' | 'reading' | 'finished' | 'abandoned';
 export type HighlightStyle = 'highlight' | 'underline' | 'squiggly';
 // Predefined highlight colors, can be extended with custom hex colors
@@ -99,6 +103,12 @@ export interface ImportBookOptions {
   inPlace?: boolean;
   /** Pre-built lookup index for O(1) dedup during batch imports. */
   lookupIndex?: BookLookupIndex;
+  /**
+   * Collects the rows the import deletes: the old copy a newer file replaced
+   * and merged duplicates. Save them with the returned book, as the store can
+   * hold other rows than `books` by the time the import is done.
+   */
+  retired?: Book[];
 }
 
 export interface Book {
@@ -234,6 +244,8 @@ export interface BookNote {
    * services/handwriting.
    */
   ink?: InkStroke[];
+  /** What an `ink` note keeps to merge with other devices' strokes. */
+  inkMeta?: InkMeta;
   /**
    * Where a CrossPoint reader anchors this highlight, the way `xpointer0` is
    * KOReader's. Set on a clipping a reader synced, or by a Readest app for a
@@ -290,6 +302,9 @@ export interface BookLayout {
   scrolled: boolean;
   scrolledDirection: 'vertical' | 'horizontal';
   webtoonMode: boolean;
+  trimComicMargins: boolean;
+  /* Comics only: show a wide page one half at a time (#9233). */
+  splitWidePages: boolean;
   /* Fixed-layout only: freeze the horizontal pan offset of a zoomed page so it
      can't drift sideways out of alignment while scrolling (#5976). */
   lockHorizontalPan: boolean;
@@ -357,13 +372,18 @@ export interface BookStyle {
   useBookLayout: boolean;
 
   // fixed-layout specific
-  zoomMode: 'fit-page' | 'fit-width' | 'original-size' | 'custom';
+  zoomMode: 'fit-page' | 'fit-width' | 'fit-height' | 'original-size' | 'custom';
+  // The fit in vertical scrolling, which `zoomMode` never applied to (#9247).
+  scrolledZoomMode: 'fit-page' | 'fit-width';
   spreadMode: 'auto' | 'none';
   keepCoverSpread: boolean;
   invertImgColorInDark: boolean;
   transparentImageBackground: boolean;
   applyThemeToPDF: boolean;
+  trimPDFMargins: boolean;
   contrast: number;
+  // What tapping the contrast at 100% goes back to (#9248).
+  lastContrast?: number;
 }
 
 export interface BookFont {
@@ -488,6 +508,8 @@ export interface TTSConfig {
   ttsSkipInlineAnnotations: boolean;
   // Sentence-by-sentence Read Aloud: pause after every sentence (#5233).
   ttsPauseAfterSentence: boolean;
+  // Progressive reveal: mask unread text ahead of the active highlight.
+  ttsHideTextAhead: boolean;
 }
 
 export interface TranslatorConfig {
@@ -552,6 +574,10 @@ export interface NoteExportConfig {
 export interface AnnotatorConfig {
   enableAnnotationQuickActions: boolean;
   annotationQuickAction: AnnotationToolType | null;
+  // The Instant Draw button in the reader's header. Like the rest of
+  // viewSettings it stays on this device, so a pen tablet can keep it while a
+  // phone turns it off (#8675).
+  showInstantDrawButton: boolean;
   // Hand the word back selected, with the toolbar, when an instant dictionary
   // lookup closes (#6213). Off: closing it returns straight to reading (#6454).
   keepSelectionAfterLookup: boolean;
@@ -790,6 +816,12 @@ export interface BookConfig {
    * Device-local like panX.
    */
   zoomBox?: { width: number; height: number };
+  /**
+   * When the reader turned to the page at `location`, for telling which device
+   * read last; see getPositionTime. Tied to its page, so a position that comes
+   * from elsewhere without it can't take over an old time. Device-local.
+   */
+  positionTime?: { location: string; at: number };
 
   lastSyncedAtConfig?: number;
   lastSyncedAtNotes?: number;

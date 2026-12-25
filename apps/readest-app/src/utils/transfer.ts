@@ -324,6 +324,8 @@ export const tauriUpload = async (
   method: UploadMethod,
   progressHandler?: ProgressHandler,
   headers?: Map<string, string>,
+  /** Send only `length` bytes from `offset` instead of the whole file. */
+  range?: { offset: number; length: number },
 ): Promise<string> => {
   const ids = new Uint32Array(1);
   window.crypto.getRandomValues(ids);
@@ -340,9 +342,15 @@ export const tauriUpload = async (
     filePath,
     method,
     headers: headers ?? {},
+    offset: range?.offset,
+    length: range?.length,
     onProgress,
   });
 };
+
+/** A download the server refused for its sign-in (see download_file). */
+export const isUnauthorizedDownload = (error: unknown): boolean =>
+  String(error instanceof Error ? error.message : error).includes('status code 401');
 
 export const tauriDownload = async (
   url: string,
@@ -352,7 +360,9 @@ export const tauriDownload = async (
   body?: string,
   singleThreaded?: boolean,
   skipSslVerification?: boolean,
+  signal?: AbortSignal,
 ): Promise<Record<string, string>> => {
+  signal?.throwIfAborted();
   const ids = new Uint32Array(1);
   window.crypto.getRandomValues(ids);
   const id = ids[0];
@@ -362,15 +372,20 @@ export const tauriDownload = async (
     onProgress.onmessage = progressHandler;
   }
 
-  const responseHeaders = await invoke<Record<string, string>>('download_file', {
-    id,
-    url,
-    filePath,
-    headers: headers ?? {},
-    onProgress,
-    body,
-    singleThreaded,
-    skipSslVerification,
-  });
-  return responseHeaders;
+  const cancel = () => void invoke('cancel_download', { id }).catch(() => {});
+  signal?.addEventListener('abort', cancel);
+  try {
+    return await invoke<Record<string, string>>('download_file', {
+      id,
+      url,
+      filePath,
+      headers: headers ?? {},
+      onProgress,
+      body,
+      singleThreaded,
+      skipSslVerification,
+    });
+  } finally {
+    signal?.removeEventListener('abort', cancel);
+  }
 };

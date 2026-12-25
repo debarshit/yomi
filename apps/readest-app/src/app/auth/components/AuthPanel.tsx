@@ -23,7 +23,6 @@ export default function AuthPanel({
   magicLink = false,
 }: AuthPanelProps) {
   const _ = useTranslation();
-
   const getSignupUrl = () => {
     try {
       const osPlatform = getOSPlatform();

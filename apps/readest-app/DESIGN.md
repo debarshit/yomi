@@ -683,7 +683,8 @@ chevron drawn *beside* the select looked like a button and did nothing).
 Escape in the open picker must close only the picker. `Dialog` listens for
 Escape on its `<dialog>` element natively, which runs before any React
 `onKeyDown` on the select, so `SettingsSelect` stops the key with a native
-listener while the picker is `:open`.
+listener while the picker is `:open`. `Dialog` also leaves that Escape to any
+other `<select>` inside it, such as a full-width list of titles.
 
 > **Why so many `!` overrides?** daisyui's `.select` and `.input` apply
 > `border-width: 1px` + `border-color` (base-content/20 at rest, `var(--color-base-content)` on
@@ -730,6 +731,13 @@ The dialog/page header. Adwaita's AdwHeaderBar.
 slightly different — tabs sit in the same row as window controls, no center title — but
 it's the same archetype adapted for screen real estate.
 
+#### Rows above the bookshelf
+
+Every row between the search bar and the covers (a group's title row, filters,
+actions) starts at the edge the search bar and the first cover start at, and
+ends where the last cover ends: `px-4 sm:px-6`. Measure to the drawn icon, not
+to the button around it, so pull an icon button outwards by its own padding.
+
 #### Dialog (modal)
 
 ```tsx
@@ -768,6 +776,27 @@ the closest analog.
 - Top corners rounded; bottom corners flat (it's anchored to the bottom).
 - Drag handle at top (the small horizontal pill) is mandatory if the sheet supports
   swipe-to-dismiss.
+- **Closing (#8643).** A full-height sheet shows the back chevron at the start
+  of its header. A sheet resting short of the screen (snapped, or sized by its
+  content) shows no close button: the handle, the backdrop and Android Back close
+  it. Settings follows this too. Its chevron appears only once the sheet is
+  dragged to full height, through the `data-full-height` attribute `Dialog` sets
+  on the box (`group-data-[full-height=true]/sheet:flex`). The chevron always
+  goes up one level: inside a sub-view it returns to that view's parent, and at
+  the top it closes the sheet. Desktop dialogs close with the X at the end.
+
+#### Toast
+
+One surface for every type: `bg-base-100`, a `border-base-300` border, `rounded-lg`, soft
+shadow. Only the leading icon carries the type, by shape and by color, so it still reads in e-ink.
+
+- **Error is a circled `!`**, never a cross: the only cross on a toast is its close button.
+- **Icon colors** come from `TOAST_ICONS` in `Toast.tsx`, not `text-warning` and friends, which
+  fall below 3:1 on light themes.
+- **Place**: info in the middle, the others under the top bar (at the end from `sm` up), one
+  with an action at the bottom.
+- **A toast fades, it never travels.** Transition the opacity only: the next toast reuses the
+  element, so a transition on its position flies it across the screen.
 
 #### Stacking order (z-index scale)
 
@@ -779,14 +808,16 @@ rounded-window page frame (`.window-border`, `z-99` in `globals.css`), then laye
 | ------- | ----- | ----- |
 | `99` | Desktop window-border page frame | `globals.css` |
 | `100` | RSVP immersive reading overlay | `RSVPOverlay` |
+| `100` | Book cover while a book opens from its file | `OpeningCover` |
 | `101` | RSVP immersive controls (start dialog, lookup chip) | `RSVPStartDialog`, `RSVPOverlay` |
 | `110` | Settings app dialog (above RSVP for in-overlay dictionary mgmt) | `SettingsDialog` |
 | `120` | Modal / command palette | `ModalPortal`, `CommandPalette` |
 | `130` | Toast / alert | `Alert` |
 | `200` | Security lock screen | `AppLockScreen` |
+| `205` | On-screen keyboard, where the device has none (types the lock screen's PIN too) | `OnScreenKeyboard` |
 | `210` | Windows 10 client-area window frame | `.window-outline`, `globals.css` |
 
-`210` is the one layer above the overlays rather than between them: it stands in for the
+`210` sits above every other layer rather than between them: it stands in for the
 OS's non-client window edge, which no page content ever covered, so it has to survive the
 lock screen covering the window.
 
@@ -796,6 +827,12 @@ This bites only on mobile — desktop traps `SettingsDialog` inside the `z-99`
 `.window-border` stacking context, so the body-portaled modal already wins there.
 The ordering is locked by `src/__tests__/styles/zIndexScale.test.ts`; update both
 together.
+
+Inside the reader, a phone or upright tablet's toolbar spans the screen (`z-10`), so with
+several books open it also lies over the bottom of the others. Whatever takes that edge of a
+book (page number, drawing bar, Read Aloud player, floating controls) adds
+`in-data-under-toolbar:z-0`, or it takes the taps meant for the toolbar (#9300). `BooksGrid`
+sets the attribute on each book the toolbar covers.
 
 ---
 
@@ -877,11 +914,18 @@ override layer in `src/styles/globals.css:484-622` that:
   single foreground color.
 - Inverts `btn-primary` and `btn-outline` to base-content bg + base-100 text
   (`btn-contrast` already renders this way in every mode).
+- Draws the other daisyUI button colors (`btn-warning`, `btn-error`, `btn-success`,
+  `btn-secondary`, …) as paper with a 1px base-content border and label, unless disabled.
 - Adds 1px contrast borders to `.eink-bordered`, `.modal-box`, `.menu-container`,
   `.popup-container`, `.alert`, `.opds-navigation .card`, `.booknote-item`,
   `.bookitem-main`.
 - Draws daisyUI switches in ink: filled knob when on, hollow knob when off, and a dashed
   track (knob kept on its side) when disabled.
+
+In e-ink mode a swipe also turns a page of the scroller under it instead of scrolling
+(`src/utils/swipePaging.ts`; a book in Scrolled Mode turns as its page keys do). New scrollers need
+nothing for it. An element that uses a vertical drag itself sets `touch-none` or cancels its
+`touchmove`.
 
 What this means for new components:
 
@@ -895,7 +939,7 @@ What this means for new components:
 | Modal / Popup                        | (auto)                  | `modal-box` and `.popup-container` are handled in globals.css |
 | Active tab / selected segment        | `eink-bordered`         | Outline the active item instead of a grey fill                |
 | Grey plate behind an icon button     | `eink:bg-transparent`   | The icon (filled vs outline pin, ×) carries the state         |
-| Colored button (`btn-warning`, `btn-error`, …) | add `eink-contrast` | Only `btn-primary` and `btn-outline` are inked globally; other colors read grey |
+| Colored button (`btn-warning`, `btn-error`, …) | (auto); `eink-contrast` when it is the surface's one action | Paper with an ink rule by default, so it stays a step below a solid ink action beside it |
 | Tint on an `eink-bordered` element   | `not-eink:bg-base-content/10` | E-ink paints an unprefixed `bg-base-content*` solid ink over `eink-bordered`'s paper |
 
 Verification checklist before shipping a new UI:

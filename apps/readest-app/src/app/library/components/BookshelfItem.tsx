@@ -13,7 +13,7 @@ import { eventDispatcher } from '@/utils/event';
 import { openExternalUrl } from '@/utils/open';
 import { getBookBiblophileQuery, getBiblophileSearchUrl } from '@/utils/biblophile';
 import { getOSPlatform } from '@/utils/misc';
-import { getBookPageCount, getSeriesIndex } from '@/utils/book';
+import { getBookPageCount, seriesLabel } from '@/utils/book';
 import { isAudiobook } from '@/utils/audiobook';
 import { throttle } from '@/utils/throttle';
 import { LibraryCoverFitType, LibraryViewModeType } from '@/types/settings';
@@ -172,7 +172,7 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
     handleShowDetailsBook(book);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const tapBook = useBookTap(openBook, showBookDetailsModal);
+  const { tapBook, opening } = useBookTap(openBook, showBookDetailsModal);
   const focusBook = useBookFocus(showBookDetailsModal);
 
   const handleBookClick = useCallback(
@@ -467,7 +467,8 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
   });
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
+    // A key on a button inside the card (cloud, details) presses that button.
+    if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
       e.preventDefault();
       extendSelection.current = e.shiftKey;
       handleOpenItem(true);
@@ -485,9 +486,7 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
   // through every parent. Books carry their content-hash; groups carry
   // their full group name.
   const seriesIndex =
-    showSeriesIndex && mode === 'grid' && 'format' in item
-      ? getSeriesIndex(item.metadata?.seriesIndex)
-      : undefined;
+    showSeriesIndex && mode === 'grid' && 'format' in item ? seriesLabel(item) : undefined;
   const pageCount =
     showPageCount && 'format' in item && !isAudiobook(item) ? getBookPageCount(item) : undefined;
   const itemDataAttrs =
@@ -553,7 +552,14 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
           pressWasDragged.current = false;
         }}
       >
-        <div className='flex h-full flex-col justify-end'>
+        {/* A phone grid starts book cards at the top of their row (BookItem), so
+            a group card starts there too, level with the books beside it. */}
+        <div
+          className={clsx(
+            'flex h-full flex-col justify-end',
+            mode === 'grid' && 'max-sm:justify-start',
+          )}
+        >
           {'format' in item ? (
             <BookItem
               mode={mode}
@@ -564,6 +570,7 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
               coverOnly={coverOnly}
               isSelectMode={isSelectMode}
               bookSelected={itemSelected}
+              opening={opening}
               transferProgress={transferProgress ?? queuedProgress}
               handleBookUpload={handleBookUpload}
               handleBookDownload={handleBookDownload}

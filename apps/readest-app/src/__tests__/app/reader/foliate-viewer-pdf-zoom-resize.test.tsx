@@ -10,6 +10,7 @@ const { readerState, bookDataState, themeState, rendererState } = vi.hoisted(() 
     zoomBox: null as unknown,
     scaleFactor: 150,
     setAttribute: vi.fn(),
+    toggleAttribute: vi.fn(),
     setZoomBox: vi.fn(),
   };
   return {
@@ -33,7 +34,8 @@ const { readerState, bookDataState, themeState, rendererState } = vi.hoisted(() 
         zoomLevel: 150,
       } as Record<string, unknown>,
       setProgress: vi.fn(),
-      getViewState: () => ({ isPrimary: true }),
+      getViewState: () => ({ isPrimary: true, ttsEnabled: readerState.ttsEnabled }),
+      ttsEnabled: false,
       getViewSettings: () => readerState.viewSettings,
       setView: () => {},
       setViewInited: () => {},
@@ -81,6 +83,7 @@ vi.mock('@/types/view', () => ({
         addEventListener: events.addEventListener.bind(events),
         dispatchEvent: events.dispatchEvent.bind(events),
         setAttribute: rendererState.setAttribute,
+        toggleAttribute: rendererState.toggleAttribute,
       },
       {
         get: (target, prop) => {
@@ -119,12 +122,14 @@ vi.mock('@/utils/style', async (importOriginal) => ({
 vi.mock('@/services/transformService', () => ({}));
 vi.mock('@/app/reader/utils/wordlensSection', () => ({}));
 vi.mock('@/app/reader/hooks/useFoliateEvents', () => ({ useFoliateEvents: vi.fn() }));
-vi.mock('@/app/reader/hooks/useBrightnessGesture', () => ({ useBrightnessGesture: () => ({}) }));
+vi.mock('@/app/reader/hooks/useBrightnessGesture', () => ({
+  useBrightnessGesture: () => ({ registerBrightnessListeners: () => {} }),
+}));
 vi.mock('@/app/reader/hooks/useAutoScroll', () => ({
   useAutoScroll: () => ({ isWipeAhead: () => false }),
 }));
 vi.mock('@/app/reader/hooks/useAutoScrollSpeedGesture', () => ({
-  useAutoScrollSpeedGesture: () => ({}),
+  useAutoScrollSpeedGesture: () => ({ registerSpeedListeners: () => {} }),
 }));
 vi.mock('@/app/reader/hooks/useMiddleClickAutoscroll', () => ({
   useMiddleClickAutoscroll: () => null,
@@ -135,6 +140,7 @@ vi.mock('@/app/reader/hooks/useIframeEvents', () => ({
   useTouchEvent: () => ({}),
   useOpenMediaEvent: () => {},
 }));
+vi.mock('@/app/reader/hooks/useFormFields', () => ({ useFormFields: () => {} }));
 vi.mock('@/app/reader/hooks/useCapturedTurn', () => ({
   useCapturedTurn: () => {},
   applyPageTurnAttributes: () => {},
@@ -164,6 +170,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   readerState.viewSettings['zoomLevel'] = 150;
+  readerState.ttsEnabled = false;
   // A fresh renderer for each mount: the last one keeps its listeners.
   rendererState.target = new EventTarget();
 });
@@ -283,4 +290,18 @@ it('saves the zoom a live layout holds when the saved zoom is restored', async (
   } finally {
     rendererState.setAttribute.mockReset();
   }
+});
+
+// Trim White Margins opens the view anew, and Read Aloud goes on in it.
+it.each([
+  true,
+  false,
+])('stops at pages in Fit Page unless Read Aloud moves them (%s)', async (on) => {
+  readerState.ttsEnabled = on;
+  await mount();
+  await waitFor(() =>
+    expect(rendererState.setAttribute).toHaveBeenCalledWith('scale-factor', expect.anything()),
+  );
+  const calls = rendererState.toggleAttribute.mock.calls;
+  expect(calls.findLast(([name]) => name === 'free-scroll')?.[1]).toBe(on);
 });

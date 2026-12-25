@@ -1,19 +1,27 @@
 import clsx from 'clsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useRouter } from 'next/navigation';
 
 import { Book } from '@/types/book';
 import { getBookWithUpdatedMetadata } from '@/utils/book';
+import { markMetadataEdits } from '@/utils/metadataEdits';
 import { BookMetadata } from '@/libs/document';
 import { useEnv } from '@/context/EnvContext';
 import { useAuth } from '@/context/AuthContext';
 import { useThemeStore } from '@/store/themeStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useMetadataEdit } from './useMetadataEdit';
 import { DeleteAction } from '@/types/system';
 import { eventDispatcher } from '@/utils/event';
+import { navigateToLogin } from '@/utils/nav';
 import { isAbsOfflineCapable } from '@/utils/audiobook';
 import { isWebAppPlatform } from '@/services/environment';
+import {
+  getActiveFileSyncBackends,
+  isReadestCloudStorageActive,
+} from '@/services/sync/cloudSyncProvider';
 import DeleteConfirmAlert from '@/components/DeleteConfirmAlert';
 import Dialog from '@/components/Dialog';
 import BookDetailView, { type MetadataValueType } from './BookDetailView';
@@ -37,6 +45,7 @@ export interface BookDetailModalProps {
   onTogglePin?: (keep?: Book) => void;
   /** An edit begins: the library picks its book, so the edit outlasts a change of shelf or window. */
   onEditMetadata?: (book: Book) => void;
+  onPreview?: (book: Book) => void;
   handleBookDownload?: (book: Book, options?: { redownload?: boolean; queued?: boolean }) => void;
   handleBookUpload?: (book: Book) => void;
   handleBookDelete?: (book: Book) => void;
@@ -72,6 +81,7 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
   panel,
   onTogglePin,
   onEditMetadata,
+  onPreview,
   handleBookDownload,
   handleBookUpload,
   handleBookDelete,
@@ -86,6 +96,8 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
   const _ = useTranslation();
   const { envConfig, appService } = useEnv();
   const { user } = useAuth();
+  const router = useRouter();
+  const { settings } = useSettingsStore();
   const { safeAreaInsets } = useThemeStore();
   const [activeDeleteAction, setActiveDeleteAction] = useState<DeleteMenuAction | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -110,6 +122,7 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
     showSourceSelection,
     availableSources,
     handleFieldChange,
+    handleFieldReset,
     handleToggleFieldLock,
     handleLockAll,
     handleUnlockAll,
@@ -193,16 +206,17 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
   };
 
   const handleSaveMetadata = () => {
-    if (editedMeta && handleBookMetadataUpdate) {
+    if (editedMeta && bookMeta && handleBookMetadataUpdate) {
       // The edit field keeps empty segments while typing; drop them and
       // dedupe on save.
       const savedTags = [...new Set(editedTags.map((tag) => tag.trim()).filter(Boolean))];
-      setBookMeta({ ...editedMeta });
+      const savedMeta = markMetadataEdits(bookMeta, editedMeta);
+      setBookMeta({ ...savedMeta });
       setBookTags(savedTags);
       // Capture the updated book before handleBookMetadataUpdate clears the
-      // temporary cover fields on editedMeta, so the view refreshes its cover.
-      setDisplayBook(getBookWithUpdatedMetadata(displayBook, editedMeta, savedTags));
-      handleBookMetadataUpdate(book, editedMeta, savedTags);
+      // temporary cover fields on savedMeta, so the view refreshes its cover.
+      setDisplayBook(getBookWithUpdatedMetadata(displayBook, { ...savedMeta }, savedTags));
+      handleBookMetadataUpdate(book, savedMeta, savedTags);
       setEditMode(false);
     }
   };
@@ -313,7 +327,11 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
   const handleBookExport = async () => {
     setIsLoading(true);
     setTimeout(async () => {
-      const success = await appService?.exportBook(book);
+      // A book file that went missing after the details opened throws here.
+      const success = await appService?.exportBook(book).catch((error) => {
+        console.error('Failed to export the book:', error);
+        return false;
+      });
       setIsLoading(false);
       if (!isWebAppPlatform()) {
         eventDispatcher.dispatch('toast', {
@@ -339,6 +357,17 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
 
   const handleReupload = async () => {
     dismiss();
+    // As the Upload button under a book's title did: on a phone this is now
+    // the only Upload, and a signed-out upload to Readest Cloud would only
+    // fail. A file backend (WebDAV on a self-hosted build) needs no account.
+    if (
+      !user &&
+      isReadestCloudStorageActive(settings) &&
+      getActiveFileSyncBackends(settings).length === 0
+    ) {
+      navigateToLogin(router);
+      return;
+    }
     if (handleBookUpload) {
       handleBookUpload(book);
     }
@@ -367,6 +396,7 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
           fieldErrors={fieldErrors}
           searchLoading={searchLoading}
           onFieldChange={handleFieldChange}
+          onFieldReset={handleFieldReset}
           onToggleFieldLock={handleToggleFieldLock}
           onAutoRetrieve={handleAutoRetrieve}
           onLockAll={handleLockAll}
@@ -393,6 +423,7 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
           onDelete={handleBookDelete ? handleDelete : undefined}
           onDeleteCloudBackup={handleBookDeleteCloudBackup ? handleDeleteCloudBackup : undefined}
           onDeleteLocalCopy={handleBookDeleteLocalCopy ? handleDeleteLocalCopy : undefined}
+          onPreview={onPreview ? () => onPreview(displayBook) : undefined}
           onDownload={handleBookDownload ? handleRedownload : undefined}
           onUpload={handleBookUpload ? handleReupload : undefined}
           onShare={handleShare}

@@ -448,6 +448,12 @@ const ttsPanelItems = [
     section: 'Highlight',
   },
   {
+    id: 'settings.tts.hideTextAhead',
+    labelKey: _('Hide Text Ahead of Highlight'),
+    keywords: ['tts', 'hide', 'text', 'ahead', 'reveal'],
+    section: 'Highlight',
+  },
+  {
     id: 'settings.tts.mediaMetadata',
     labelKey: _('TTS Media Info Update Frequency'),
     keywords: ['tts', 'media', 'metadata', 'bluetooth', 'notification', 'chapter', 'paragraph'],
@@ -563,6 +569,12 @@ const controlPanelItems = [
     section: 'Annotation Tools',
   },
   {
+    id: 'settings.control.showInstantDrawButton',
+    labelKey: _('Show Instant Draw Button'),
+    keywords: ['instant', 'draw', 'handwriting', 'pen', 'stylus', 'ink', 'button', 'toolbar'],
+    section: 'Annotation Tools',
+  },
+  {
     id: 'settings.control.copyToNotebook',
     labelKey: _('Copy to Notebook'),
     keywords: ['copy', 'notebook', 'annotation', 'excerpt'],
@@ -671,7 +683,7 @@ const languagePanelItems = [
   {
     id: 'settings.language.customTranslators',
     labelKey: _('Custom Translators'),
-    keywords: ['translation', 'custom', 'api key', 'openai', 'deepseek', 'ollama', 'deepl', 'llm'],
+    keywords: ['translation', 'custom', 'api key', 'deepl', 'prompt', 'llm'],
     section: 'Translation',
   },
   {
@@ -755,6 +767,16 @@ const aiPanelItems = [
     labelKey: _('OpenRouter Model'),
     keywords: ['openrouter', 'model', 'claude', 'gpt', 'llama', 'deepseek'],
     section: 'OpenRouter',
+  },
+];
+
+// integrations panel items
+const integrationsPanelItems = [
+  {
+    id: 'settings.integrations.aiServices',
+    labelKey: _('AI Services'),
+    keywords: ['ai', 'llm', 'api key', 'openai', 'deepseek', 'ollama', 'x-ray', 'translation'],
+    section: 'AI',
   },
 ];
 
@@ -907,6 +929,11 @@ export const buildCommandRegistry = (options: CommandRegistryOptions): CommandIt
   // add tts panel items
   for (const def of ttsPanelItems) {
     items.push(createSettingsItem(def, 'TTS'));
+  }
+
+  // add integrations panel items
+  for (const def of integrationsPanelItems) {
+    items.push(createSettingsItem(def, 'Integrations'));
   }
 
   // add custom panel items

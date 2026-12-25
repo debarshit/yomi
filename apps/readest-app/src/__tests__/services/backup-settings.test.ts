@@ -186,7 +186,7 @@ describe('sanitizeSettingsForBackup - blacklist', () => {
     expect(rec(out['kosync'])['deviceId']).toBeUndefined();
     expect(rec(out['googleDrive'])['deviceId']).toBeUndefined();
     // Non-identity Drive settings still travel with the backup.
-    expect(rec(out['googleDrive'])['enabled']).toBe(true);
+    expect(rec(out['googleDrive'])['strategy']).toBe('silent');
     // WebDAV device identity and cursor stay on the device; restoring
     // them onto a second device would duplicate WebDAV sync identity.
     expect(rec(out['webdav'])['deviceId']).toBeUndefined();
@@ -260,6 +260,28 @@ describe('sanitizeSettingsForBackup - blacklist', () => {
     expect(BACKUP_SETTINGS_BLACKLIST).toContain('icloud.deviceId');
     expect(BACKUP_SETTINGS_BLACKLIST).toContain('icloud.lastSyncedAt');
     expect(BACKUP_SETTINGS_BLACKLIST).toContain('icloud.providerSelectedAt');
+  });
+
+  it('leaves out whether Google Drive, OneDrive and Dropbox are signed in, credentials or not', () => {
+    // Their sign-in stays in this device's keychain (or the web tab), never in a backup.
+    const signedIn = { enabled: true, accountLabel: 'reader@example.com', syncBooks: false };
+    const settings = makeSettings({
+      googleDrive: signedIn,
+      onedrive: signedIn,
+      dropbox: signedIn,
+    } as unknown as Partial<SystemSettings>);
+    for (const includeCredentials of [false, true]) {
+      const out = sanitizeSettingsForBackup(settings, { includeCredentials });
+      for (const key of ['googleDrive', 'onedrive', 'dropbox'] as const) {
+        expect(out[key]).toEqual({ syncBooks: false });
+      }
+    }
+  });
+
+  it('blacklists dropbox device-local fields', () => {
+    expect(BACKUP_SETTINGS_BLACKLIST).toContain('dropbox.deviceId');
+    expect(BACKUP_SETTINGS_BLACKLIST).toContain('dropbox.lastSyncedAt');
+    expect(BACKUP_SETTINGS_BLACKLIST).toContain('dropbox.providerSelectedAt');
   });
 });
 
@@ -348,6 +370,20 @@ describe('sanitizeSettingsForBackup - credentials', () => {
     expect(out.opdsCatalogs[0]!.customHeaders).toBeUndefined();
   });
 
+  // #8711: the token from a catalog's OPDS sign-in is a credential like its password.
+  it('strips an OPDS sign-in token unless credentials are included', () => {
+    const settings = makeSettings({
+      opdsCatalogs: [
+        { id: 'cat-1', name: 'Shelf', url: 'https://example.com/opds', accessToken: 'AT' },
+      ],
+    });
+    expect(sanitizeSettingsForBackup(settings).opdsCatalogs[0]!.accessToken).toBeUndefined();
+    expect(
+      sanitizeSettingsForBackup(settings, { includeCredentials: true }).opdsCatalogs[0]!
+        .accessToken,
+    ).toBe('AT');
+  });
+
   it('keeps non-credential OPDS catalog fields when stripping credentials', () => {
     const out = sanitizeSettingsForBackup(makeSettings());
     expect(out.opdsCatalogs[0]!.id).toBe('cat-1');
@@ -411,6 +447,49 @@ describe('mergeRestoredSettings', () => {
       server: 'https://neodb.social',
       accessToken: 'device-token',
       username: 'me',
+    });
+  });
+
+  it('leaves the AniList sign-in out of a backup, and this device’s alone on restore', () => {
+    const anilist = {
+      enabled: true,
+      accessToken: 'device-token',
+      username: 'me',
+      series: {},
+      lastSyncedAt: 0,
+    };
+    const link = { mediaId: 30642, title: 'Vinland Saga' };
+    const series = { 'Vinland Saga': { ...link, progress: 6 } };
+    const backup = sanitizeSettingsForBackup(
+      makeSettings({ anilist: { ...anilist, accessToken: 'x', username: 'other', series } }),
+    );
+    expect(JSON.stringify(backup.anilist)).not.toMatch(/"x"|other/);
+    const merged = mergeRestoredSettings(makeSettings({ anilist }), backup);
+    expect(merged.anilist).toMatchObject({
+      accessToken: 'device-token',
+      username: 'me',
+      // Chapter 6 went to the other account: this one's list has to be asked.
+      series: { 'Vinland Saga': { ...link, progress: 0 } },
+    });
+  });
+
+  it('asks AniList about every linked series again after a restore', () => {
+    const anilist = { enabled: true, username: 'me', lastSyncedAt: 0 };
+    const own = { mediaId: 30642, title: 'Vinland Saga', progress: 6 };
+    const theirs = { mediaId: 30002, title: 'Berserk', progress: 12 };
+    const backup = sanitizeSettingsForBackup(
+      makeSettings({ anilist: { ...anilist, accessToken: 'theirs', series: { Berserk: theirs } } }),
+      { includeCredentials: true },
+    );
+    const merged = mergeRestoredSettings(
+      makeSettings({
+        anilist: { ...anilist, accessToken: 'mine', series: { 'Vinland Saga': own } },
+      }),
+      backup,
+    );
+    expect(merged.anilist).toMatchObject({
+      accessToken: 'theirs',
+      series: { 'Vinland Saga': { ...own, progress: 0 }, Berserk: { ...theirs, progress: 0 } },
     });
   });
 
@@ -617,6 +696,29 @@ describe('mergeRestoredSettings', () => {
     // And the backup's token never goes to this device's Readwise server.
     expect(merged.readwise.accessToken).toBe('other-token');
     expect(merged.readwise.baseUrl).toBeUndefined();
+  });
+
+  it('never signs this device in or out of Google Drive, OneDrive or Dropbox, even from an older backup', () => {
+    // Backups made before these were left out still carry them.
+    const other = { enabled: true, accountLabel: 'other@example.com', syncBooks: false };
+    const backup = structuredClone(
+      makeSettings({
+        googleDrive: other,
+        onedrive: other,
+        dropbox: other,
+      } as unknown as Partial<SystemSettings>),
+    );
+    const mine = { enabled: true, accountLabel: 'me@example.com', syncBooks: true };
+    const device = makeSettings({
+      googleDrive: { enabled: false },
+      onedrive: mine,
+    } as unknown as Partial<SystemSettings>);
+
+    const merged = mergeRestoredSettings(device, backup);
+
+    expect(merged.googleDrive).toEqual({ enabled: false, syncBooks: false });
+    expect(merged.onedrive).toEqual({ ...mine, syncBooks: false });
+    expect(merged.dropbox).toEqual({ syncBooks: false });
   });
 
   it('keeps every connection of this device when restoring a backup made before addresses were stripped', () => {
@@ -867,6 +969,13 @@ describe('mergeRestoredSettings', () => {
       });
       expect(merged.customTranslators![0]!.apiKey).toBe('tr-secret');
       expect(merged.customTTSServices![0]!.apiKey).toBe('tts-secret');
+    });
+
+    it('keeps the OPDS sign-in token of a catalog this device signed in to', () => {
+      const catalog = { id: 'cat-1', name: 'Shelf', url: 'https://example.com/opds' };
+      const device = makeSettings({ opdsCatalogs: [{ ...catalog, accessToken: 'AT' }] });
+      const backup = sanitizeSettingsForBackup(makeSettings({ opdsCatalogs: [catalog] }));
+      expect(mergeRestoredSettings(device, backup).opdsCatalogs[0]!.accessToken).toBe('AT');
     });
 
     // Headers alone can be the sign-in. Backups of earlier versions hold them

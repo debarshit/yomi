@@ -30,7 +30,20 @@ const PlansFaq = () => {
     {
       q: _('What are AI credits, and how many do X-Ray and lookups use?'),
       a: _(
-        'AI credits pay for X-Ray and the Context Dictionary when they run on {{brand}} Cloud AI. With an AI model of your own set up, they use that instead and no credits. A credit is 10,000 tokens of text, and each token of the AI’s answer counts as 5. A Context Dictionary lookup uses about 0.1 to 0.3 credits. X-Ray reads the book in parts of about 2,000 words, each using about 0.5 to 1 credit, so a 100,000-word novel takes about 25 to 50 credits. A request that gets no answer costs nothing, and your credits renew 7 days after the week’s first request.',
+        'AI credits pay for X-Ray and the Context Dictionary when they run on {{brand}} Cloud AI. With an AI model of your own, you can choose that instead, which uses no credits. A credit is 10,000 tokens of text, and each token of the AI’s answer counts as 5. A Context Dictionary lookup uses about 0.1 to 0.3 credits. X-Ray reads the book in parts of about 2,000 words, each using about 0.5 to 1 credit, so a 100,000-word novel takes about 25 to 50 credits. A request that gets no answer costs nothing, and your credits renew 7 days after the week’s first request.',
+        { brand: BRAND_NAME },
+      ),
+    },
+    {
+      q: _('What is the Lifetime plan?'),
+      a: _(
+        'One-time purchases instead of a subscription, kept on your account for good. Lifetime comes as two separate packs, so you buy only the one you need. Storage packs add cloud storage and stack, so each one adds more space. The Full Customization pack unlocks a set of premium features, listed in the next answer. Each pack covers only its own part: storage packs add space, and the premium features come with Full Customization.',
+      ),
+    },
+    {
+      q: _('What does Full Customization unlock?'),
+      a: _(
+        'Full Customization is a one-time purchase that permanently unlocks {{brand}}’s premium features. Sync your library, reading progress and highlights through your own cloud storage (WebDAV, Google Drive, OneDrive, iCloud Drive or an S3-compatible bucket). Bring your own AI model or DeepL key as a custom translator, and your own OpenAI-compatible speech service for Read Aloud. An AI model of your own also runs the Context Dictionary and X-Ray; a DeepL key only translates. Download Read Aloud audio chapter by chapter, and books from your Audiobookshelf server, to use offline. Get a personal Send to {{brand}} email address that adds the books you email to it to your library, sync your vocabulary with Anki on Android or export it to Anki, and pair trusted devices so Nearby BookDrop transfers between them arrive without a prompt. Like any one-time purchase, it also lifts the Free Plan’s limit of three synced devices. Themes, fonts, layout and the other reading settings are free for everyone and don’t need it. Plus and Pro include all of these features.',
         { brand: BRAND_NAME },
       ),
     },

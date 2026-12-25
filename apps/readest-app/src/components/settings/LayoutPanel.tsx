@@ -10,7 +10,8 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useResetViewSettings } from '@/hooks/useResetSettings';
 import { isCJKEnv } from '@/utils/misc';
-import { getStyles } from '@/utils/style';
+import { applyViewportUnits, getStyles } from '@/utils/style';
+import { getDirection } from '@/libs/document';
 import { getMaxInlineSize } from '@/utils/config';
 import { saveViewSettings } from '@/helpers/settings';
 import { getBookDirFromWritingMode, getBookLangCode } from '@/utils/book';
@@ -348,6 +349,9 @@ const LayoutPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterRese
     if (writingMode === viewSettings.writingMode) return;
     // global settings are not supported for writing mode
     const prevWritingMode = viewSettings.writingMode;
+    // The renderer reads the direction only as the book opens, and only the
+    // file says which one Default is.
+    const turnsAround = view?.book.dir === 'rtl' || writingMode === 'auto';
     if (writingMode.includes('vertical')) {
       viewSettings.vertical = true;
     } else {
@@ -358,10 +362,17 @@ const LayoutPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterRese
         const newViewSettings = getViewSettings(bookKey)!;
         view.renderer.setStyles?.(getStyles(newViewSettings));
         view.book.dir = getBookDirFromWritingMode(writingMode);
+        // The open sections turn without reloading, so their vh basis
+        // follows the new direction here (#8734).
+        for (const { doc } of view.renderer.getContents()) {
+          const vertical = !!doc.body && getDirection(doc).vertical;
+          applyViewportUnits(doc, view.clientWidth, view.clientHeight, vertical);
+        }
       }
       if (
         prevWritingMode !== writingMode &&
-        (['horizontal-rl', 'vertical-rl'].includes(writingMode) ||
+        (turnsAround ||
+          ['horizontal-rl', 'vertical-rl'].includes(writingMode) ||
           ['horizontal-rl', 'vertical-rl'].includes(prevWritingMode))
       ) {
         recreateViewer(envConfig, bookKey);

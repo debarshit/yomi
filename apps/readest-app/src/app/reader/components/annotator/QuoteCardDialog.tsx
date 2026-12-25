@@ -199,7 +199,7 @@ const QuoteCardDialog: React.FC<QuoteCardDialogProps> = ({
               options={[
                 { value: 'classic', label: _('Classic') },
                 { value: 'centered', label: _('Centered') },
-                { value: 'cover', label: _('Cover') },
+                { value: 'cover', label: _('Cover', { context: 'quoteCard' }) },
                 { value: 'page', label: _('Page') },
               ]}
             />

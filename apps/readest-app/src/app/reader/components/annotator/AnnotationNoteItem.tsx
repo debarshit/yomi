@@ -47,7 +47,7 @@ const AnnotationNoteItem: React.FC<AnnotationNoteItemProps> = ({
   const getConfig = useBookDataStore((s) => s.getConfig);
   const setConfig = useBookDataStore((s) => s.setConfig);
   const { setHoveredBookKey } = useReaderStore();
-  const { setSideBarVisible } = useSidebarStore();
+  const { setSideBarVisible, setSideBarBookKey } = useSidebarStore();
   const { user } = useAuth();
 
   const isOtherUserAnnotation = useMemo(() => {
@@ -74,6 +74,7 @@ const AnnotationNoteItem: React.FC<AnnotationNoteItemProps> = ({
     }
 
     setHoveredBookKey('');
+    setSideBarBookKey(bookKey);
     setSideBarVisible(true);
     const config = getConfig(bookKey);
     if (config?.viewSettings) {

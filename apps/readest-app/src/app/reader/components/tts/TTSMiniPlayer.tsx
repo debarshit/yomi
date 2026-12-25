@@ -8,6 +8,7 @@ import {
   MdKeyboardArrowUp,
   MdKeyboardDoubleArrowLeft,
   MdKeyboardDoubleArrowRight,
+  MdMenuBook,
   MdOutlinePause,
   MdPauseCircleFilled,
   MdPlayArrow,
@@ -17,6 +18,7 @@ import {
 } from 'react-icons/md';
 import { PiPencilSimpleLine } from 'react-icons/pi';
 import { RiForward30Line, RiReplay15Line } from 'react-icons/ri';
+import { BookCoverImage } from '@/components/BookCoverImage';
 import { Insets } from '@/types/misc';
 import { useEnv } from '@/context/EnvContext';
 import { useReaderStore } from '@/store/readerStore';
@@ -97,6 +99,8 @@ type TTSMiniPlayerProps = {
   // by audiobook chapter, with the glyphs and labels of an audio player
   // (#5863).
   audioTransport: boolean;
+  // A PDF: the large step moves by page.
+  stepsByPage?: boolean;
   timeoutTimestamp: number;
   chapterRemainingSec: number | null;
   gridInsets: Insets;
@@ -134,6 +138,7 @@ const TTSMiniPlayer = ({
   visible,
   hasTimeline,
   audioTransport,
+  stepsByPage,
   timeoutTimestamp,
   chapterRemainingSec,
   gridInsets,
@@ -151,6 +156,7 @@ const TTSMiniPlayer = ({
   const _ = useTranslation();
   const { appService } = useEnv();
   const isIPhoneDuo = useThemeStore((s) => s.isIPhoneDuo);
+  const hasNavigationButtons = useThemeStore((s) => !!s.navigationBarInsets);
   const { hoveredBookKey, setHoveredBookKey, getViewSettings, bottomBarTab, paragraphBar } =
     useReaderStore();
   const progress = useBookProgress(bookKey);
@@ -162,7 +168,8 @@ const TTSMiniPlayer = ({
   const iconSize28 = useResponsiveSize(28);
   const iconSize40 = useResponsiveSize(40);
 
-  const book = useBookData(bookKey)?.book;
+  const bookData = useBookData(bookKey);
+  const book = bookData?.book;
   const sectionLabel = progress?.sectionLabel;
 
   // Stack above whatever occupies the bottom edge: the bottom bar (or its
@@ -174,11 +181,6 @@ const TTSMiniPlayer = ({
   const safeAreaMargin = appService?.hasSafeAreaInset ? gridInsets.bottom * 0.33 : 0;
   const forceMobileLayout = isForcedMobileLayout(appService?.isMobile, isIPhoneDuo);
   const usesMobileBar = forceMobileLayout || window.innerWidth < 640 || window.innerHeight < 640;
-
-  // A book can carry a coverImageUrl that no longer resolves (cover never
-  // extracted, file pruned). Showing the browser's broken-image glyph in the
-  // card is worse than showing no cover at all.
-  const [coverFailed, setCoverFailed] = useState(false);
 
   const [panelTopOffset, setPanelTopOffset] = useState(0);
   useLayoutEffect(() => {
@@ -221,6 +223,7 @@ const TTSMiniPlayer = ({
         usesMobileBar,
         panelTopOffset,
         paragraphBarOffset,
+        isFixedLayout: bookData?.isFixedLayout,
       })
     : 16;
   const playerStyle = viewSettings?.ttsPlayerStyle ?? 'full';
@@ -274,19 +277,26 @@ const TTSMiniPlayer = ({
         // The Paragraph Mode overlay covers the window, sidebar included, and
         // centers its paragraph and bar there (#4474); center the card on the
         // window too, not on the book cell a pinned sidebar pushes aside.
-        viewSettings?.paragraphMode?.enabled ? 'fixed' : 'absolute',
+        viewSettings?.paragraphMode?.enabled ? 'fixed' : 'absolute in-data-under-toolbar:z-0',
         'z-40 inset-x-4 sm:inset-x-0 sm:mx-auto sm:w-full sm:max-w-md',
         'transition-[bottom,opacity] duration-300',
         visible ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
       )}
       style={{
         bottom: `${bottomOffset}px`,
-        marginBottom: `${safeAreaMargin}px`,
+        // Another book's toolbar shows the navigation buttons over this book too.
+        marginBottom:
+          hasNavigationButtons && hoveredBookKey && !barVisible
+            ? `max(${safeAreaMargin}px, var(--cell-navigation-bar-bottom))`
+            : `${safeAreaMargin}px`,
         // iPhone Duo's status-bar strip reports as a large left/right inset
         // (#6307); clear it without losing the card's inset-x-4 margin. Width
         // auto so the card fits between the offsets in a book cell narrower
-        // than max-w-md plus the strip (two books side by side).
-        ...(isIPhoneDuo
+        // than max-w-md plus the strip (two books side by side). Android's
+        // navigation buttons take the same side of a phone in landscape while a
+        // toolbar shows them (#9231).
+        ...(isIPhoneDuo ||
+        (hasNavigationButtons && hoveredBookKey && (gridInsets.left || gridInsets.right))
           ? {
               left: `${16 + gridInsets.left}px`,
               right: `${16 + gridInsets.right}px`,
@@ -335,15 +345,11 @@ const TTSMiniPlayer = ({
               aria-label={_('Open Read Aloud player')}
               className='flex min-w-0 flex-1 cursor-pointer items-center gap-2'
             >
-              {book?.coverImageUrl && !coverFailed ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={book.coverImageUrl}
-                  alt=''
-                  className='h-10 w-10 shrink-0 rounded-lg object-cover'
-                  onError={() => setCoverFailed(true)}
-                />
-              ) : null}
+              <BookCoverImage book={book} className='h-10 w-10 shrink-0 rounded-lg object-cover'>
+                <div className='eink-bordered bg-base-200 text-base-content/40 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'>
+                  <MdMenuBook size={iconSize20} />
+                </div>
+              </BookCoverImage>
               <div className='flex min-w-0 flex-col'>
                 <span className='truncate text-sm'>{book?.title ?? ''}</span>
                 {(sectionLabel || timeLabel) && (
@@ -459,7 +465,9 @@ const TTSMiniPlayer = ({
                   ? _('Back {{count}} Seconds', { count: skipInterval })
                   : audioTransport
                     ? _('Previous Chapter')
-                    : _('Previous Paragraph')
+                    : stepsByPage
+                      ? _('Previous Page')
+                      : _('Previous Paragraph')
               }
               onClick={() => (skipInterval ? onSeekRelative(-skipInterval) : onBackward(false))}
             >
@@ -524,7 +532,9 @@ const TTSMiniPlayer = ({
                   ? _('Forward {{count}} Seconds', { count: skipInterval })
                   : audioTransport
                     ? _('Next Chapter')
-                    : _('Next Paragraph')
+                    : stepsByPage
+                      ? _('Next Page')
+                      : _('Next Paragraph')
               }
               onClick={() => (skipInterval ? onSeekRelative(skipInterval) : onForward(false))}
             >

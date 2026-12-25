@@ -19,6 +19,7 @@ import {
 } from '@/types/book';
 import {
   HardcoverSettings,
+  AniListSettings,
   NeoDBSettings,
   PageboundSettings,
   BookOrbitSettings,
@@ -35,6 +36,7 @@ import {
   GoogleDriveSettings,
   S3Settings,
   OneDriveSettings,
+  DropboxSettings,
   ICloudSettings,
 } from '@/types/settings';
 import {
@@ -89,6 +91,8 @@ export const SUPPORTED_BOOK_EXTS = [
   // entry point lets them through to that conversion.
   'docx',
   'rtf',
+  // An audiobook: importBook reads its tags, and it plays in the player (#9153).
+  'm4b',
 ];
 export const BOOK_ACCEPT_FORMATS = SUPPORTED_BOOK_EXTS.map((ext) => `.${ext}`).join(', ');
 export const BOOK_UNGROUPED_NAME = '';
@@ -172,6 +176,14 @@ export const DEFAULT_NEODB_SETTINGS = {
   autoSync: false,
 } as NeoDBSettings;
 
+export const DEFAULT_ANILIST_SETTINGS: AniListSettings = {
+  enabled: false,
+  accessToken: '',
+  username: '',
+  series: {},
+  lastSyncedAt: 0,
+};
+
 export const NOTION_API_BASE_URL = 'https://api.notion.com/v1';
 export const NOTION_API_VERSION = '2026-03-11';
 
@@ -252,6 +264,17 @@ export const DEFAULT_ICLOUD_SETTINGS = {
   lastSyncedAt: 0,
 } as ICloudSettings;
 
+export const DEFAULT_DROPBOX_SETTINGS = {
+  enabled: false,
+  syncProgress: true,
+  syncNotes: true,
+  syncBooks: false,
+  syncFonts: true,
+  strategy: 'silent',
+  deviceId: '',
+  lastSyncedAt: 0,
+} as DropboxSettings;
+
 export const DEFAULT_SYSTEM_SETTINGS: Partial<SystemSettings> = {
   keepLogin: false,
   alwaysOnTop: false,
@@ -324,6 +347,7 @@ export const DEFAULT_SYSTEM_SETTINGS: Partial<SystemSettings> = {
   hardcover: DEFAULT_HARDCOVER_SETTINGS,
   pagebound: DEFAULT_PAGEBOUND_SETTINGS,
   neodb: DEFAULT_NEODB_SETTINGS,
+  anilist: DEFAULT_ANILIST_SETTINGS,
   notion: DEFAULT_NOTION_SETTINGS,
   obsidian: DEFAULT_OBSIDIAN_SETTINGS,
   webdav: DEFAULT_WEBDAV_SETTINGS,
@@ -331,6 +355,7 @@ export const DEFAULT_SYSTEM_SETTINGS: Partial<SystemSettings> = {
   s3: DEFAULT_S3_SETTINGS,
   onedrive: DEFAULT_ONEDRIVE_SETTINGS,
   icloud: DEFAULT_ICLOUD_SETTINGS,
+  dropbox: DEFAULT_DROPBOX_SETTINGS,
   aiSettings: DEFAULT_AI_SETTINGS,
 
   lastSyncedAtBooks: 0,
@@ -434,6 +459,8 @@ export const DEFAULT_BOOK_LAYOUT: BookLayout = {
   scrolled: false,
   scrolledDirection: 'vertical',
   webtoonMode: false,
+  trimComicMargins: false,
+  splitWidePages: false,
   lockHorizontalPan: false,
   noContinuousScroll: false,
   disableClick: false,
@@ -495,11 +522,13 @@ export const DEFAULT_BOOK_STYLE: BookStyle = {
   useBookLayout: false,
 
   zoomMode: 'fit-page',
+  scrolledZoomMode: 'fit-width',
   spreadMode: 'auto',
   keepCoverSpread: true,
   invertImgColorInDark: false,
   transparentImageBackground: false,
   applyThemeToPDF: false,
+  trimPDFMargins: false,
   contrast: 100,
 };
 
@@ -526,6 +555,9 @@ export const DEFAULT_EINK_VIEW_SETTINGS: Partial<ViewSettings> = {
   isEink: true,
   animated: false,
   volumeKeysToFlip: true,
+  // Pages turn by tapping, as on phones: waiting out a double tap delays every
+  // turn (Readest Lite on a Kindle is e-ink without being mobile).
+  disableDoubleClick: true,
   // Matches the text-sm the header/footer used to hard-code in e-ink mode,
   // so e-ink devices keep their larger chrome once the size is configurable.
   headerFooterFontSize: 14,
@@ -598,6 +630,7 @@ export const DEFAULT_TTS_CONFIG: TTSConfig = {
   ttsPlayerStyle: 'full',
   ttsSkipInlineAnnotations: false,
   ttsPauseAfterSentence: false,
+  ttsHideTextAhead: false,
 };
 
 export const DEFAULT_TRANSLATOR_CONFIG: TranslatorConfig = {
@@ -644,6 +677,7 @@ export const DEFAULT_NOTE_EXPORT_CONFIG: NoteExportConfig = {
 export const DEFAULT_ANNOTATOR_CONFIG: AnnotatorConfig = {
   enableAnnotationQuickActions: true,
   annotationQuickAction: null,
+  showInstantDrawButton: true,
   keepSelectionAfterLookup: false,
   annotationToolbarItems: DEFAULT_ANNOTATION_TOOLBAR_ITEMS,
   copyToNotebook: false,

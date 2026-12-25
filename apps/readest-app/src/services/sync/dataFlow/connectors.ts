@@ -3,6 +3,7 @@ import type { ABSServer } from '@/types/audiobookshelf';
 import type { OPDSCatalog } from '@/types/opds';
 import type { KOSyncStrategy, SystemSettings } from '@/types/settings';
 import type { UserPlan } from '@/types/quota';
+import { AniListClient } from '@/services/anilist';
 import { getAPIBaseUrl, isTauriAppPlatform } from '@/services/environment';
 import { createAbsClient } from '@/services/audiobookshelf/createClient';
 import { BookOrbitClient } from '@/services/bookorbit/BookOrbitClient';
@@ -83,8 +84,18 @@ const passes = (ok: boolean) => ({ ok, message: ok ? undefined : _('Server unrea
 
 const readingConnectors = ({ settings, envConfig }: ConnectorContext): FlowConnector[] => {
   const connectors: FlowConnector[] = [];
-  const { kosync, bookorbit, grimmory, readwise, hardcover, pagebound, neodb, notion, obsidian } =
-    settings;
+  const {
+    kosync,
+    bookorbit,
+    grimmory,
+    readwise,
+    hardcover,
+    pagebound,
+    neodb,
+    anilist,
+    notion,
+    obsidian,
+  } = settings;
 
   if (kosync?.enabled && kosync.username) {
     connectors.push({
@@ -133,7 +144,7 @@ const readingConnectors = ({ settings, envConfig }: ConnectorContext): FlowConne
     connectors.push({
       id: 'hardcover',
       title: _('Hardcover'),
-      sources: [],
+      sources: ['progress'],
       sinks: ['progress', 'notes'],
       check: async () => {
         const mapStore = new HardcoverSyncMapStore(await envConfig.getAppService());
@@ -171,6 +182,18 @@ const readingConnectors = ({ settings, envConfig }: ConnectorContext): FlowConne
       sinks: ['progress', 'notes'],
       check: async () => {
         await new NeoDBClient(neodb).getMe();
+        return { ok: true };
+      },
+    });
+  }
+  if (anilist?.enabled && anilist.accessToken) {
+    connectors.push({
+      id: 'anilist',
+      title: _('AniList'),
+      sources: [],
+      sinks: ['progress'],
+      check: async () => {
+        await new AniListClient(anilist.accessToken).getUsername();
         return { ok: true };
       },
     });
@@ -220,9 +243,10 @@ const cloudConnectors = ({ settings, signedIn, plan }: ConnectorContext): FlowCo
       },
     });
   }
-  // Web Google Drive can't run once its token is gone, but it's still set up.
+  // Only iCloud is left out where it can't run. The others are still set up when
+  // their web token is gone, and their check says so.
   const backends = getActiveFileSyncBackends(settings, plan).filter(
-    (kind) => kind === 'gdrive' || canBackendRun(kind),
+    (kind) => kind !== 'icloud' || canBackendRun(kind),
   );
   for (const kind of backends) {
     const slice = settings[settingsKeyForBackend(kind)];

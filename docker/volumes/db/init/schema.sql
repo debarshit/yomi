@@ -100,6 +100,7 @@ CREATE TABLE public.book_notes (
   global boolean NULL,
   reaction text NULL,
   ink jsonb NULL,
+  ink_meta jsonb NULL,
   crosspoint jsonb NULL,
   created_at timestamp with time zone NULL DEFAULT now(),
   updated_at timestamp with time zone NULL DEFAULT now(),

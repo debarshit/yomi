@@ -67,11 +67,25 @@ export const LibraryGroupByType = {
   Status: 'status',
 } as const;
 
-export type LibraryGroupByType = (typeof LibraryGroupByType)[keyof typeof LibraryGroupByType];
+/** Groups by a Calibre custom column, named by its lookup name without the `#` (#8706). */
+export type CalibreGroupByType = `calibre:${string}`;
+
+export type LibraryGroupByType =
+  | (typeof LibraryGroupByType)[keyof typeof LibraryGroupByType]
+  | CalibreGroupByType;
 
 export type KOSyncChecksumMethod = 'binary' | 'filename';
 export type KOSyncFilenameFormat = 'original' | 'author-title' | 'title-author';
 export type KOSyncStrategy = 'prompt' | 'silent' | 'send' | 'receive';
+
+/** How far along the room it has a bar lies: from 0 at the left or top to 1. */
+export interface BarPlace {
+  x: number;
+  y: number;
+}
+
+/** The drawing tools stand `upright` on a wide book and lie `flat` on a phone. */
+export type DrawingToolsPlaces = Partial<Record<'upright' | 'flat', BarPlace>>;
 
 export interface ReadSettings {
   sideBarWidth: string;
@@ -103,6 +117,8 @@ export interface ReadSettings {
   handwritingTool: InkTool;
   handwritingMarkerColor: string;
   handwritingMarkerWidth: number;
+  /** Where the drawing tools were dragged to on this device. */
+  handwritingToolsPlaces?: DrawingToolsPlaces;
 }
 
 export interface KOSyncSettings {
@@ -158,6 +174,9 @@ export interface BookOrbitSettings {
   syncNotes: boolean;
   syncStats: boolean;
   syncBookStates: boolean;
+  syncLibrary?: boolean;
+  libraryIds?: number[];
+  lastLibrarySyncAt?: number;
   customHeaders?: Record<string, string>;
   /**
    * Manual-sync opt-out (#6029). BookOrbit records a reading log entry per
@@ -247,6 +266,25 @@ export interface NeoDBSettings {
   client?: { clientId: string; clientSecret: string };
   lastSyncedAt: number;
   autoSync?: boolean;
+}
+
+export interface AniListSeriesLink {
+  mediaId: number;
+  title: string;
+  /** The chapter AniList is at, as far as this device knows; finished ones past it still have to go out. */
+  progress: number;
+}
+
+/** Device-local, links included: nothing of an AniList account goes to Readest's servers. */
+export interface AniListSettings {
+  enabled: boolean;
+  /** Lasts a year and can't be renewed; emptied once AniList refuses it. */
+  accessToken: string;
+  /** Display only: the account the token belongs to. */
+  username: string;
+  /** The manga each comic series is linked to, by the series' name. */
+  series: Record<string, AniListSeriesLink>;
+  lastSyncedAt: number;
 }
 
 export interface NotionSettings {
@@ -402,6 +440,28 @@ export interface OneDriveSettings {
 }
 
 /**
+ * Dropbox file-sync settings: an OAuth backend like {@link OneDriveSettings},
+ * storing data in the app's App Folder. The token lives in the OS keychain
+ * (native) or sessionStorage (web), never here.
+ * `deviceId`/`lastSyncedAt`/`providerSelectedAt` are device-local.
+ */
+export interface DropboxSettings {
+  enabled: boolean;
+  /** Connected account's email, shown in the settings UI. */
+  accountLabel?: string;
+  syncProgress?: boolean;
+  syncNotes?: boolean;
+  syncBooks?: boolean;
+  syncFonts?: boolean;
+  fullSync?: boolean;
+  strategy?: KOSyncStrategy;
+  deviceId?: string;
+  lastSyncedAt?: number;
+  /** See {@link WebDAVSettings.providerSelectedAt}. */
+  providerSelectedAt?: number;
+}
+
+/**
  * iCloud Drive file-sync settings. Available only in the iOS/macOS Tauri
  * apps: the backend is the app's ubiquity container, synced by the OS. No
  * credentials and no OAuth — the device's iCloud session is the account.
@@ -493,9 +553,12 @@ export const SYNC_CATEGORIES: readonly SyncCategory[] = [
 ] as const;
 
 export interface KeyBinding {
-  /** `native` = media keys forwarded by the OS bridge; `dom` = keyboard/D-pad keys. */
-  source: 'native' | 'dom';
-  /** Native key name (e.g. `MediaNext`) or DOM `event.code` (e.g. `ArrowLeft`). */
+  /**
+   * `native` = media keys forwarded by the OS bridge; `dom` = keyboard/D-pad keys;
+   * `gamepad` = a Web Gamepad API button or stick direction.
+   */
+  source: 'native' | 'dom' | 'gamepad';
+  /** Native key name (e.g. `MediaNext`), DOM `event.code` (e.g. `ArrowLeft`) or gamepad input (`Button12`, `Axis1-`). */
   id: string;
   /** Human-readable label shown in settings. */
   label: string;
@@ -564,6 +627,21 @@ export interface SystemSettings {
    * {@link autoImportFolders}.
    */
   autoImportFolderFormats?: Record<string, string[]>;
+  /**
+   * The "File size larger than" threshold (KB) chosen when each of
+   * {@link autoImportFolders} was imported, keyed by the folder's path as
+   * stored there. Auto-import skips smaller files; a folder watched before this
+   * map existed has no entry and falls back to the dialog's default threshold.
+   * Device-local, and excluded from cloud settings backups alongside
+   * {@link autoImportFolders}.
+   */
+  autoImportFolderMinSizes?: Record<string, number>;
+  /**
+   * How many of the next unread books to keep on this device, keyed by the
+   * series' name. Device-local, and excluded from cloud settings backups via
+   * `BACKUP_SETTINGS_BLACKLIST`.
+   */
+  keepOffline?: Record<string, number>;
 
   keepLogin: boolean;
   alwaysOnTop: boolean;
@@ -708,6 +786,7 @@ export interface SystemSettings {
   hardcover: HardcoverSettings;
   pagebound: PageboundSettings;
   neodb: NeoDBSettings;
+  anilist: AniListSettings;
   notion: NotionSettings;
   obsidian: ObsidianSettings;
   /** Optional by design — see {@link ReadestCloudSettings}. Never defaulted. */
@@ -717,6 +796,7 @@ export interface SystemSettings {
   s3: S3Settings;
   onedrive: OneDriveSettings;
   icloud: ICloudSettings;
+  dropbox: DropboxSettings;
 
   aiSettings: AISettings;
   /**

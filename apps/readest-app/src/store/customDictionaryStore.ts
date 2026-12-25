@@ -137,7 +137,9 @@ interface DictionaryStoreState {
       | 'contextPromptId'
       | 'contextSystemPrompt'
       | 'contextMaxOutputTokens'
+      | 'xrayTranslatorId'
       | 'xrayAutoUpdate'
+      | 'xrayFallback'
       | 'xrayMaxOutputTokens'
       | 'xrayInline'
     >,
@@ -702,10 +704,12 @@ export const useCustomDictionaryStore = create<DictionaryStoreState>((set, get) 
         ankiEntryProviderId: persistedSettings.ankiEntryProviderId,
         systemDictionaryFullscreen: persistedSettings.systemDictionaryFullscreen ?? false,
         contextTranslatorId: persistedSettings.contextTranslatorId,
+        xrayTranslatorId: persistedSettings.xrayTranslatorId,
         contextPromptId: persistedSettings.contextPromptId,
         contextSystemPrompt: persistedSettings.contextSystemPrompt,
         contextMaxOutputTokens: persistedSettings.contextMaxOutputTokens,
         xrayAutoUpdate: persistedSettings.xrayAutoUpdate,
+        xrayFallback: persistedSettings.xrayFallback,
         xrayMaxOutputTokens: persistedSettings.xrayMaxOutputTokens,
         xrayInline: persistedSettings.xrayInline,
       };

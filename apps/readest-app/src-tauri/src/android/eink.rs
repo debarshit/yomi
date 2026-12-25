@@ -39,7 +39,6 @@ pub extern "system" fn Java_com_biblophile_yomi_MainActivity_isEinkDevice(
 ) -> u8 {
     is_eink_device() as u8
 }
-
 /// Probe the device identity properties and e-ink specific properties once.
 fn detect_eink_device() -> bool {
     let lower = |prop: &str| get_system_property(prop).unwrap_or_default().to_lowercase();

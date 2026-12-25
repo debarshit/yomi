@@ -51,7 +51,7 @@ export type ReadingSpeedSample = ReadingSpeed & { startTimeMs: number };
 /** A speed sample a page event carries. */
 export type PageSpeed = ReadingSpeedSample & { lang: string };
 
-/** Tunables for the tracker's flush/idle behavior. KOReader-aligned defaults. */
+/** Tunables for the tracker's flush/idle behavior. */
 export interface StatsTrackingConfig {
   /** Seconds of inactivity before the current page event is flushed + paused. */
   idleTimeoutSeconds: number;
@@ -62,8 +62,8 @@ export interface StatsTrackingConfig {
 }
 
 export const DEFAULT_STATS_TRACKING_CONFIG: StatsTrackingConfig = {
-  idleTimeoutSeconds: 120,
-  maxEventSeconds: 120,
+  idleTimeoutSeconds: 300,
+  maxEventSeconds: 300,
   minEventSeconds: 3,
 };
 

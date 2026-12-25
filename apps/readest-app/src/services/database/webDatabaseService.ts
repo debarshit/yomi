@@ -30,6 +30,9 @@ export class WebDatabaseService implements DatabaseService {
   }
 
   static async open(path: string, opts?: DatabaseOpts): Promise<WebDatabaseService> {
+    if (typeof window !== 'undefined' && window.crossOriginIsolated === false) {
+      throw new Error('Cross-origin isolation is required to open the web database');
+    }
     const mod = await import('@readest/turso-database-wasm/webpack');
     const db = (await mod.connect(path, opts)) as unknown as WasmDatabase;
     return new WebDatabaseService(db);

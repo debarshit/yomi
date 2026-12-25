@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MdCalendarMonth, MdChecklist, MdMenuBook } from 'react-icons/md';
+import { PiSpinner } from 'react-icons/pi';
 import Dialog from '@/components/Dialog';
 import { useEnv } from '@/context/EnvContext';
 import { useAuth } from '@/context/AuthContext';
@@ -185,7 +186,13 @@ const ReadingStatsContent: React.FC<ReadingStatsContentProps> = ({ page, onPage 
       </p>
     );
   }
-  if (!stats) return null;
+  if (!stats) {
+    return (
+      <div className='flex items-center justify-center py-10'>
+        <PiSpinner className='text-base-content/60 h-6 w-6 animate-spin' />
+      </div>
+    );
+  }
 
   const { daily, totals } = stats;
   // After a merge or deletion: Book Details, under the dialog, reads its figures again too.

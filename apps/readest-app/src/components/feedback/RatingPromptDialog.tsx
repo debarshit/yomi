@@ -3,6 +3,7 @@ import { PiHeartFill, PiStarFill, PiSmiley, PiChatCircleDots } from 'react-icons
 import Dialog from '@/components/Dialog';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useEnv } from '@/context/EnvContext';
+import { isWebAppPlatform } from '@/services/environment';
 import { openExternalUrl } from '@/utils/open';
 import { setFeedbackDialogVisible } from './FeedbackDialog';
 
@@ -23,7 +24,7 @@ export const setRatingPromptVisible = (visible: boolean) => {
  * Safe to call at book finish or reading session milestones.
  */
 export const checkAndTriggerReviewPrompt = (_reason: 'book_finished' | 'chapter_milestone') => {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || isWebAppPlatform()) return;
 
   const currentStatus = localStorage.getItem(RATING_PROMPT_KEY);
   if (currentStatus === 'reviewed' || currentStatus === 'feedback_sent') {

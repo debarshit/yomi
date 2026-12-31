@@ -119,12 +119,14 @@ const BookItem: React.FC<BookItemProps> = ({
   // for an ABS book: it streams from the server and never has
   // uploadedAt/downloadedAt set, so without this check the action would render
   // forever and Upload would always fail.
+  const isVirtualBiblophileBook = book.hash.startsWith('arc_') || book.hash.startsWith('mp_');
   const isCloudOnly = isBookOrbitSyncedBook(book) || !!book.uploadedAt;
   const hasUpdate = !!book.downloadedAt && !!book.metadata?.bookOrbitUpdate;
   const hasCloudAction =
     !isTransferring &&
     !isFeedBook(book) &&
     !isAudiobook(book) &&
+    !isVirtualBiblophileBook &&
     (isBookOrbitSyncedBook(book)
       ? !book.downloadedAt || hasUpdate
       : (!book.uploadedAt && isReadestCloudStorageActive(settings)) ||

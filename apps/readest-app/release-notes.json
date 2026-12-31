@@ -12,7 +12,7 @@
         "Library: You can now merge EPUBs into one book, add new chapters to saved web novels, and show an online catalog as a bookshelf",
         "Sync: You can now sync with Dropbox, keep AniList and NeoDB up to date as you read",
         "Statistics: Every book now has its own statistics page, and you can share a reading session or your week as an image",
-        "More: Books open faster, the dictionary suggests similar words, and Readest app for Kindles, Kobo and reMarkable devices is available"
+        "More: Books open faster, the dictionary suggests similar words, and Yomi app for Kindles, Kobo and reMarkable devices is available"
       ]
     },
     "0.12.26": {
@@ -26,7 +26,7 @@
         "Text-to-Speech: You can now favorite voices and filter or search them by engine, and Read Aloud keeps playing more reliably in the background and with CarPlay",
         "Dictionary: You can now dock the dictionary in the Notebook, and send richer Anki cards with the dictionary entry, audio and a deck per language",
         "Sync: Custom fonts now sync through WebDAV, S3, Google Drive, OneDrive and iCloud, and you can see your devices and sign them out; the Free plan now syncs up to 3 devices",
-        "Account: You can now sign in by scanning a QR code, and give or receive a year of Readest Plus or Pro as a gift card",
+        "Account: You can now sign in by scanning a QR code, and give or receive a year of Yomi Plus or Pro as a gift card",
         "More: Android pens can turn pages with gestures, Copy can add a citation, and Apple devices can translate on device with Apple Intelligence"
       ]
     },
@@ -74,7 +74,7 @@
     "0.12.16": {
       "date": "2026-10-14",
       "notes": [
-        "Text-to-Speech: Added Readest Voice premium read-aloud voices for Plus and Pro, you can now connect your own OpenAI-compatible voice service, and Edge voices work again",
+        "Text-to-Speech: Added Yomi Voice premium read-aloud voices for Plus and Pro, you can now connect your own OpenAI-compatible voice service, and Edge voices work again",
         "Annotations: You can now handwrite and draw on your pages, and share passages as quote card images",
         "Library: Books now show their page count with a new Pages sort and filter that syncs across devices, and numbered titles sort in natural order",
         "Sync: Custom fonts download when you need them and can be removed from the cloud, custom theme edits now sync, and deleted books no longer come back",
@@ -91,7 +91,7 @@
       "notes": [
         "Text-to-Speech: You can now listen sentence by sentence and loop a passage with A-B repeat, control playback from your desktop's Now Playing controls",
         "Reading: Added dialogue highlighting for quoted speech, a Column Gap setting for two-page spreads",
-        "Sync: Added a Readest plugin for CrossPoint e-readers for reading progress sync",
+        "Sync: Added a Yomi plugin for CrossPoint e-readers for reading progress sync",
         "Sync: Sign in to Hardcover more easily, and note edits are no longer overwritten by older synced copies",
         "PDF: PDFs now blend smoothly with your reading theme with smart image inversion, show page thumbnails in the table of contents",
         "PDF: Highlighting and text selection on scanned PDFs is smoother and more accurate, and very large scanned pages no longer crash the reader on iOS",
@@ -119,7 +119,7 @@
       "date": "2026-09-08",
       "notes": [
         "Reading: Customize the information shown in headers and footers, resize text with zoom shortcuts",
-        "Sync: You can choose whether to use Readest Cloud before signing in, and recover missing covers during sync",
+        "Sync: You can choose whether to use Yomi Cloud before signing in, and recover missing covers during sync",
         "Annotations: You can now import highlights, bookmarks, and reading progress from ReadEra, and sync your notes and highlights to Notion",
         "Audiobooks: You can now stream ebook-only titles from Audiobookshelf",
         "Text-to-Speech: use Apple Enhanced and Premium voices on the web, and optionally skip parenthetical readings in Japanese books",
@@ -135,7 +135,7 @@
       "notes": [
         "Audiobooks: Added Audiobookshelf support for streaming audiobooks and podcasts, and you can now pair an audiobook with its ebook to read along as it plays",
         "Text-to-Speech: Added a lyric-style view that shows the sentences around the one being read, plus per-book offline voice downloads and steadier pauses between sentences",
-        "Library: You can now browse the web inside Readest to add books, choose which chapters to import from a web novel, hide covers for privacy, and watch download progress right on the shelf",
+        "Library: You can now browse the web inside Yomi to add books, choose which chapters to import from a web novel, hide covers for privacy, and watch download progress right on the shelf",
         "Sharing: Added Nearby BookDrop to send and receive books between nearby devices over your local network, including KOReader devices",
         "Reading: Added customizable keyboard and mouse shortcuts, Yomitan dictionary support, a full-screen book cover view, and right-to-left page order for comics and fixed-layout books",
         "Reading: The Notebook is now a full writing workspace, where your notes save as you type, sync across devices, and link back to the passage they came from",
@@ -183,7 +183,7 @@
         "Text-to-Speech: Redesigned read-aloud as a mini player with an expandable full player, and playback now keeps going even after you close the book",
         "Text-to-Speech: Online voices now play gap-free with chapter seeking and lock-screen controls, plus Android Auto support so you can listen in the car",
         "Sync: Added S3-compatible cloud storage and a new Cloud Sync screen to choose and switch between your sync providers",
-        "Integrations: Added a Calibre plugin to push books and custom columns into Readest, and improved OPDS sign-in and auto-download for self-hosted catalogs",
+        "Integrations: Added a Calibre plugin to push books and custom columns into Yomi, and improved OPDS sign-in and auto-download for self-hosted catalogs",
         "Library: New books dropped into watched folders now import automatically, and you can sort your shelf by reading progress",
         "More: Added a speak button in the dictionary popup, a cleaner theme switcher, and per-rule toggles for proofreading"
       ]
@@ -248,7 +248,7 @@
     "0.11.2": {
       "date": "2026-05-31",
       "notes": [
-        "Send to Readest: Clip web pages and articles into your library via the system share sheet, or by emailing them in",
+        "Send to Yomi: Clip web pages and articles into your library via the system share sheet, or by emailing them in",
         "Dictionary: Look up words with your device's built-in system dictionary on macOS, iOS, and Android, plus faster MDict and StarDict imports",
         "Library: Import books from a folder with format and size filters, or read them in place from external folders without copying",
         "Reading: The reading ruler now follows individual lines, you can swipe along the edge to adjust brightness on mobile, and customize hardware-button page turning",
@@ -265,7 +265,7 @@
       "notes": [
         "Dictionaries: You can now import your own StarDict and MDict dictionaries",
         "Sync: Your custom dictionaries, custom fonts, background textures and OPDS catalogs now sync across devices",
-        "KOReader Sync: Browse your full Readest Library from inside KOReader, with improved sync diagnostics",
+        "KOReader Sync: Browse your full Yomi Library from inside KOReader, with improved sync diagnostics",
         "OPDS: Stream books over OPDS-PSE and optionally auto-download new titles from feeds",
         "Sharing: Create share links for books, jump directly to book via deep links in exported annotations",
         "Library: Added an optional 4-digit PIN lock at app launch to keep your library private",
@@ -325,7 +325,7 @@
         "Reading: Added current time and battery display in footer",
         "Reading: Added TTS, annotation support, pinch-to-zoom, and scroll mode for PDFs",
         "Library: Added backup/restore to a zip file and batch metadata refresh",
-        "KOReader: Added bookmark and annotation sync between KOReader and Readest devices",
+        "KOReader: Added bookmark and annotation sync between KOReader and Yomi devices",
         "Footnotes: Added back navigation with link history and more responsive popup sizing",
         "Annotations: Added loupe display when selecting text in instant annotation mode",
         "Text-to-Speech: Fixed TTS reading position tracking in scrolled mode"
@@ -435,8 +435,8 @@
         "Sync: Improved file downloading by correctly handling special characters in filenames",
         "UI: Added an option to temporarily dismiss the reading progress bar",
         "Settings: Screen brightness adjustments now apply only to the reader view",
-        "iOS: You can now open files directly in Readest from the Files app",
-        "macOS: Added a global menu option to open files with Readest"
+        "iOS: You can now open files directly in Yomi from the Files app",
+        "macOS: Added a global menu option to open files with Yomi"
       ]
     },
     "0.9.95": {
@@ -497,7 +497,7 @@
         "E-Ink: Enhanced readability on the library page for E-Ink devices",
         "UI: Storage capacity is now displayed with precise values in the user profile",
         "Reader: You can now import files directly into the currently selected book group",
-        "Account: You can now update the email address linked to your Readest account",
+        "Account: You can now update the email address linked to your Yomi account",
         "Footnotes: Added compatibility for more footnote formats"
       ]
     },
@@ -556,7 +556,7 @@
       "notes": [
         "Reader: Added support for per-book background image customization",
         "Reader: Added option to override book language metadata for improved hyphenation accuracy",
-        "Sync: Readest sync in KOReader can now be triggered using gesture controls",
+        "Sync: Yomi sync in KOReader can now be triggered using gesture controls",
         "Sync: Fixed a crash in KOReader that occurred when syncing progress without an open book",
         "Sync: Improved upload performance with concurrent upload support"
       ]
@@ -577,7 +577,7 @@
     "0.9.82": {
       "date": "2025-10-01",
       "notes": [
-        "Sync: More reliable syncing between KOReader and Readest",
+        "Sync: More reliable syncing between KOReader and Yomi",
         "MOBI: Fixed an issue where some footnotes in MOBI/AZW files were not parsed correctly",
         "Storage: Added support for changing data location on Windows, macOS, Linux, and Android",
         "Windows: Portable EXE version now stores all reading data in the directory of the executable",
@@ -616,7 +616,7 @@
         "TTS: Added previous/next sentence navigation controls in the TTS bar",
         "TTS: Added media control support on iOS lock screen and AirPods",
         "TTS: Fixed an issue where headings could not be highlighted for TTS",
-        "Sync: Fixed occasional sync failures between KOReader and Readest",
+        "Sync: Fixed occasional sync failures between KOReader and Yomi",
         "Fonts: Grouped font styles into custom font families for easier selection",
         "Reader: Improved text selection sensitivity when using a stylus",
         "Reader: Books can now be properly closed using the system back button on Android",
@@ -766,7 +766,7 @@
     "0.9.62": {
       "date": "2025-07-02",
       "notes": [
-        "Subscription: You can now upgrade to Readest Premium and manage your subscription",
+        "Subscription: You can now upgrade to Yomi Premium and manage your subscription",
         "Reader: Added an option to toggle Parallel Reading when viewing multiple books",
         "Translation: Added an option to show or hide the original text in translations",
         "Layout: TOC on Android now uses an overlay scrollbar for easier navigation",
@@ -785,7 +785,7 @@
         "Settings: Added options to reset settings from the config dialog",
         "Import: Fixed encoded filenames when importing TXT files on iOS",
         "Linux: Fixed missing app icon on some Linux distributions",
-        "GitHub: Added donation link to support Readest development"
+        "GitHub: Added donation link to support Yomi development"
       ]
     },
     "0.9.60": {
@@ -981,7 +981,7 @@
       "date": "2025-04-20",
       "notes": [
         "📥 New download and upload buttons in the book detail dialog for easier file management",
-        "📂 You can now open files directly in Readest from your file manager on Android and iOS",
+        "📂 You can now open files directly in Yomi from your file manager on Android and iOS",
         "🛠️ Fixed an issue where files with quotation marks in the filename could not be opened",
         "📖 Improved the immersive reading experience on the reader page for Android and iOS",
         "🌐 Added GuanKiapTsingKhai-T to the list of available CJK fonts"
@@ -1252,7 +1252,7 @@
     "0.8.8": {
       "date": "2024-12-29",
       "notes": [
-        "Use readest binary name for better CLI interface.",
+        "Use yomi binary name for better CLI interface.",
         "Some CSS tweaks to better support dark mode and embedded fonts."
       ]
     },
@@ -1291,7 +1291,7 @@
     "0.8.2": {
       "date": "2024-12-06",
       "notes": [
-        "Support file associations for one-click open with Readest.",
+        "Support file associations for one-click open with Yomi.",
         "Support APP auto updater.",
         "Support online web version."
       ]

@@ -1,6 +1,7 @@
 'use client';
 
 import BookshelvesDialog from './components/BookshelvesDialog';
+import { MobileAppBanner } from './components/MobileAppBanner';
 
 import clsx from 'clsx';
 import { BRAND_NAME } from '@/services/branding';
@@ -2509,6 +2510,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
             </div>
           )}
           <BookshelvesDialog onShowCatalogs={handleShowOPDSDialog} />
+          {showBookshelf && <MobileAppBanner />}
           {showBookshelf && !isSelectMode && token && arcBooks.length > 0 && (
             <div className='flex px-4 border-b border-base-300 gap-x-6 pb-2 mb-4 text-sm font-medium'>
               <button

@@ -1,7 +1,7 @@
 import type { TTSPacks } from '@/utils/ttsPacks';
 import type { InkMeta, InkStroke } from '@/services/handwriting/model';
 import { BookMetadata } from '@/libs/document';
-import { TTSHighlightOptions } from '@/services/tts/types';
+import { TTSHighlightOptions, type TTSRoles } from '@/services/tts/types';
 import { TTSHighlightGranularity } from '@/services/tts/types';
 import { TTSMediaMetadataMode } from '@/services/tts/types';
 import { TTSPlayerStyle } from '@/services/tts/types';
@@ -109,6 +109,15 @@ export interface ImportBookOptions {
    * hold other rows than `books` by the time the import is done.
    */
   retired?: Book[];
+  /** Collect obsolete directories for removal after the caller saves the new library rows. */
+  retireAfterSave?: string[];
+  /** Notes a new book starts with, such as those of the books it was merged from. */
+  booknotes?: BookNote[];
+  /**
+   * The row in `books` this file is a newer version of, whatever its own title and
+   * identifiers say. The book keeps its details and its reading status.
+   */
+  replaces?: Book;
 }
 
 export interface Book {
@@ -148,6 +157,9 @@ export interface Book {
   // a peer re-downloads the cover iff its synced value differs from the local
   // one (issue #4544). Invariant: coverHash === partialMD5(cover.png).
   coverHash?: string | null;
+  // Hash of a cover the user picked that had yet to be uploaded. Until it is,
+  // `coverUpdatedAt` doesn't tell that they picked one (#9772).
+  pickedCoverHash?: string;
 
   createdAt: number;
   updatedAt: number;
@@ -305,6 +317,8 @@ export interface BookLayout {
   trimComicMargins: boolean;
   /* Comics only: show a wide page one half at a time (#9233). */
   splitWidePages: boolean;
+  /* Comics only: turn through the panels of each page (#9249). */
+  panelView: boolean;
   /* Fixed-layout only: freeze the horizontal pan offset of a zoomed page so it
      can't drift sideways out of alignment while scrolling (#5976). */
   lockHorizontalPan: boolean;
@@ -312,6 +326,8 @@ export interface BookLayout {
   disableClick: boolean;
   disableSwipe: boolean;
   disablePullDownToBookmark: boolean;
+  /* A finger held on the page selects no text (#10174). Mobile apps only. */
+  disableLongPressSelect: boolean;
   fullscreenClickArea: boolean;
   swapClickArea: boolean;
   disableDoubleClick: boolean;
@@ -334,6 +350,22 @@ export interface BookLayout {
      the book resumes it (#5631). Per book: written with the global write
      skipped, and cleared by any explicit stop. */
   autoScrollRunning: boolean;
+}
+
+/** A part of a page, by how far in from each edge it is, as fractions of the page. */
+export interface PageInsets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/** The area of every page of a PDF to read, chosen by the reader (#4021). The insets are
+ *  those of pages at an even index; with `mirror`, pages at an odd index swap left and right,
+ *  as the binding of a scanned book alternates sides. */
+export interface PDFCrop extends PageInsets {
+  enabled: boolean;
+  mirror: boolean;
 }
 
 export interface BookStyle {
@@ -381,6 +413,8 @@ export interface BookStyle {
   transparentImageBackground: boolean;
   applyThemeToPDF: boolean;
   trimPDFMargins: boolean;
+  // With trimPDFMargins on too, the margins left inside it are trimmed.
+  pdfCrop: PDFCrop;
   contrast: number;
   // What tapping the contrast at 100% goes back to (#9248).
   lastContrast?: number;
@@ -394,9 +428,13 @@ export interface BookFont {
   ignorePublisherFonts: ('serif' | 'sans-serif' | 'monospace')[];
   defaultFont: string;
   defaultCJKFont: string;
+  // Tried in order for a character that the fonts above don't have.
+  fallbackFonts?: string[];
   defaultFontSize: number;
   minimumFontSize: number;
   fontWeight: number;
+  // 0 to 10. Thickens the text of any font, on top of fontWeight (#9014).
+  textThickness: number;
 }
 
 export type ConvertChineseVariant =
@@ -444,6 +482,8 @@ export interface ViewConfig {
   showPaginationButtons: boolean;
   stablePageNumbers: boolean;
   progressStyle: 'percentage' | 'fraction' | 'reference';
+  /** With the app in Chinese, a vertical book's footer writes its numbers as 一二三. */
+  chineseNumerals: boolean;
   referencePageCount: number;
 
   // Styling for the header (section title) and footer (progress readout,
@@ -510,6 +550,8 @@ export interface TTSConfig {
   ttsPauseAfterSentence: boolean;
   // Progressive reveal: mask unread text ahead of the active highlight.
   ttsHideTextAhead: boolean;
+  // This book's characters, read in voices of their own.
+  ttsRoles?: TTSRoles;
 }
 
 export interface TranslatorConfig {
@@ -556,6 +598,9 @@ export interface NoteExportConfig {
   includePageNumber: boolean;
   includeTimestamp: boolean;
   includeChapterSeparator: boolean;
+  // The book's Notebook page, after the highlights. Off by default: the page
+  // is a private workspace (#5928).
+  includeNotebook: boolean;
   linkType: AnnotationLinkType;
   noteSeparator: string;
   useCustomTemplate: boolean;
@@ -582,6 +627,8 @@ export interface AnnotatorConfig {
   // lookup closes (#6213). Off: closing it returns straight to reading (#6454).
   keepSelectionAfterLookup: boolean;
   annotationToolbarItems: AnnotationToolbarItem[];
+  /** The tools behind the toolbar's More button, which shows only with one here. */
+  annotationToolbarMoreItems: AnnotationToolType[];
   copyToNotebook: boolean;
   // Copy puts the book, chapter and page after the passage (#7926).
   copyWithCitation: boolean;
@@ -820,8 +867,16 @@ export interface BookConfig {
    * When the reader turned to the page at `location`, for telling which device
    * read last; see getPositionTime. Tied to its page, so a position that comes
    * from elsewhere without it can't take over an old time. Device-local.
+   * `isFirst`: nobody turned to it, the book only opened there the first time.
+   * `at` is 0 until that page is saved.
    */
-  positionTime?: { location: string; at: number };
+  positionTime?: { location: string; at: number; isFirst?: true };
+  /**
+   * The versions of the book this one replaced on import. A reader that had one
+   * open in another window or tab still saves to its folder, so loading this
+   * config looks there too. Device-local like widePages.
+   */
+  replacedHashes?: string[];
 
   lastSyncedAtConfig?: number;
   lastSyncedAtNotes?: number;

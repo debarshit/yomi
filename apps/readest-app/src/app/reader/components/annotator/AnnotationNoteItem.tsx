@@ -11,6 +11,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useResponsiveSize } from '@/hooks/useResponsiveSize';
 import { parseNoteMarkdown } from '../../utils/noteMarkdown';
+import { followHtmlLink } from '@/utils/htmlLinks';
 
 interface AnnotationNoteItemProps {
   bookKey: string;
@@ -112,6 +113,7 @@ const AnnotationNoteItem: React.FC<AnnotationNoteItemProps> = ({
           <div className='flex flex-col justify-between gap-2'>
             <div
               className='prose prose-sm max-w-none'
+              onClick={followHtmlLink}
               dangerouslySetInnerHTML={{ __html: noteHtml }}
             />
             <div className='flex items-center justify-between gap-2'>

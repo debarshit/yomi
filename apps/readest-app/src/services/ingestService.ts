@@ -1,4 +1,4 @@
-import type { Book, BookLookupIndex } from '@/types/book';
+import type { Book, BookLookupIndex, BookNote } from '@/types/book';
 import type { AppService, OsPlatform } from '@/types/system';
 import type { SystemSettings } from '@/types/settings';
 import { transferManager } from '@/services/transferManager';
@@ -35,6 +35,8 @@ export interface IngestFileOptions {
   /** Collection to place the book in. */
   groupId?: string;
   groupName?: string;
+  /** Notes a new book starts with, such as those of the books it was merged from. */
+  booknotes?: BookNote[];
   /** Tag parsed from a Send-to-Readest email subject (`#scifi`). */
   subjectTag?: string;
   /** Upload to the cloud even when the user has turned off book sync. */
@@ -209,6 +211,7 @@ export async function ingestFile(
     retired: opts.retired,
     transient: opts.transient,
     inPlace,
+    booknotes: opts.booknotes,
   });
   if (!book) return null;
 
@@ -241,6 +244,11 @@ export async function ingestFile(
     }
   }
 
+  if (!opts.transient && isLoggedIn) queueBookUpload(book, settings, opts.forceUpload);
+  return book;
+}
+
+export function queueBookUpload(book: Book, settings: SystemSettings, forceUpload = false) {
   // Sent books force the upload so they reach the user's other devices even
   // when book sync is off; normal library imports honor the Manage Sync
   // "book" toggle, which defaults on — upload unless the user turns it off.
@@ -257,14 +265,10 @@ export async function ingestFile(
   // (including Sent books, which reach other devices via each enabled backend
   // whose syncBooks toggle is on).
   if (
-    !opts.transient &&
-    isLoggedIn &&
     !book.uploadedAt &&
-    (opts.forceUpload || settings.syncCategories?.book !== false) &&
+    (forceUpload || settings.syncCategories?.book !== false) &&
     isReadestCloudStorageActive(settings)
   ) {
     transferManager.queueUpload(book);
   }
-
-  return book;
 }

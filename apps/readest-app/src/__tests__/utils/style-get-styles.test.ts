@@ -189,6 +189,15 @@ describe('getFontStyles branches (via getStyles)', () => {
     expect(css).toContain('font-weight: 700');
   });
 
+  it('strokes the text only while Extra Thickness is on (#9014)', () => {
+    const off = getStyles(makeViewSettings({ textThickness: 0 }), theme);
+    expect(off).not.toContain('text-stroke');
+    expect(off).not.toContain('paint-order');
+    expect(getStyles(makeViewSettings({ textThickness: 3 }), theme)).toContain(
+      '-webkit-text-stroke-width: 0.015em',
+    );
+  });
+
   it('includes CJK font in serif font list when defaultCJKFont differs from serifFont', () => {
     const vs = makeViewSettings({
       serifFont: 'Bitter',
@@ -806,11 +815,16 @@ describe('getColorStyles branches (via getStyles)', () => {
     expect(css).not.toContain('background-color: #fff"]');
   });
 
-  it('applies dark mode link color lightblue when overrideColor is false', () => {
+  // Not `!important`: a book's own link color still wins where it did (#10117).
+  it("colors links with the theme's Link Color in dark mode when overrideColor is false", () => {
     const vs = makeViewSettings({ overrideColor: false });
-    const theme = makeThemeCode({ isDarkMode: true, bg: '#1a1a1a', fg: '#e0e0e0' });
-    const css = getStyles(vs, theme);
-    expect(css).toContain('color: lightblue');
+    const theme = makeThemeCode({
+      isDarkMode: true,
+      bg: '#1a1a1a',
+      fg: '#e0e0e0',
+      primary: '#ff6600',
+    });
+    expect(getStyles(vs, theme)).toMatch(/a:any-link \{\s*color: #ff6600;\s*\}/);
   });
 
   it('applies primary color on links when overrideColor is true', () => {
@@ -847,11 +861,11 @@ describe('getColorStyles branches (via getStyles)', () => {
     }
   });
 
-  it('does not apply lightblue link color in light mode', () => {
+  it('leaves the link color to the book in light mode', () => {
     const vs = makeViewSettings({ overrideColor: false });
     const theme = makeThemeCode({ isDarkMode: false });
     const css = getStyles(vs, theme);
-    expect(css).not.toContain('color: lightblue');
+    expect(css).toMatch(/a:any-link \{\s*\}/);
   });
 
   it('applies dark code styles when isDarkMode is true', () => {
@@ -1268,5 +1282,45 @@ describe('link hit area in link-dense sections', () => {
     );
     expect(css).toMatch(new RegExp(`html\\.${LINK_HIT_AREA_CLASS} a::before\\s*\\{`));
     expect(css).not.toMatch(/(^|\n)\s*a\s*\{\s*position: relative !important;/);
+  });
+});
+
+// Books are designed for a light page, so their colors only change on a dark one
+// or when the reader turns on Override Book Color.
+describe('hardcoded text colors (via getStyles)', () => {
+  const takesThemeColor = (style: string, isDarkMode: boolean, overrideColor = false) => {
+    const css = getStyles(makeViewSettings({ overrideColor }), makeThemeCode({ isDarkMode }));
+    const selector = css.match(/font\[color="#000000"\][^{]*/)?.[0];
+    const el = document.createElement('span');
+    el.setAttribute('style', style);
+    return !!selector && el.matches(selector);
+  };
+
+  it.each([
+    'color:#000',
+    'color: #000000; margin: 0',
+    'color:#000!important',
+    'color:black',
+    'color: rgb(0, 0, 0)',
+    // near-black colors are unreadable on a dark page too
+    'color:#00007f',
+    'color: #000080;',
+    // white text on a black box
+    'background-color:#000;color:#fff',
+    'background-color: black; color: white',
+    'border-color:#000;color:#cc0000',
+  ])('keeps the text color of "%s" on a light page only', (style) => {
+    expect(takesThemeColor(style, false)).toBe(false);
+    expect(takesThemeColor(style, true)).toBe(true);
+    expect(takesThemeColor(style, false, true)).toBe(true);
+  });
+
+  it('replaces black from stylesheets on the same pages', () => {
+    const css = (isDarkMode: boolean, overrides: Partial<ViewSettings> = {}) =>
+      getStyles(makeViewSettings(overrides), makeThemeCode({ fg: '#123456', isDarkMode }));
+    expect(css(false)).not.toContain('--black-text-color');
+    expect(css(false, { isEink: true })).not.toContain('--black-text-color');
+    expect(css(true)).toContain('--black-text-color: #123456;');
+    expect(css(false, { overrideColor: true })).toContain('--black-text-color: #123456;');
   });
 });

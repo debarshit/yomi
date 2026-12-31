@@ -21,6 +21,12 @@ echo "    Installed MainActivity.kt -> $TARGET_JAVA_DIR/MainActivity.kt"
 cp "$OVERRIDES_DIR/StylusBarrelEraser.kt" "$TARGET_JAVA_DIR/StylusBarrelEraser.kt"
 echo "    Installed StylusBarrelEraser.kt -> $TARGET_JAVA_DIR/StylusBarrelEraser.kt"
 
+cp "$OVERRIDES_DIR/EinkIdentity.kt" "$TARGET_JAVA_DIR/EinkIdentity.kt"
+echo "    Installed EinkIdentity.kt -> $TARGET_JAVA_DIR/EinkIdentity.kt"
+
+cp "$OVERRIDES_DIR/EinkLoadingDotsView.kt" "$TARGET_JAVA_DIR/EinkLoadingDotsView.kt"
+echo "    Installed EinkLoadingDotsView.kt -> $TARGET_JAVA_DIR/EinkLoadingDotsView.kt"
+
 # If an old template MainActivity.kt was generated in com/bilingify/readest, remove it to prevent duplicate class conflicts
 if [ -d "$GEN_ANDROID_DIR/app/src/main/java/com/bilingify/readest" ]; then
   rm -rf "$GEN_ANDROID_DIR/app/src/main/java/com/bilingify/readest"

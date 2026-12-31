@@ -10,7 +10,7 @@ import { useState, useRef, useEffect, Suspense, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { ReadonlyURLSearchParams, useSearchParams } from 'next/navigation';
 
-import { Book, BooksGroup, type LibrarySearchConfig } from '@/types/book';
+import { Book, type BookNote, BooksGroup, type LibrarySearchConfig } from '@/types/book';
 import { AppService, DeleteAction } from '@/types/system';
 import { ArcService, type AppliedArc } from '@/services/arcService';
 import {
@@ -29,6 +29,7 @@ import {
   selectNewImportableFiles,
   toWatchedFolderImports,
 } from '@/services/bookService';
+import { getWatchedFolderGroupName } from '@/services/watchedFolderGroups';
 import { debounce } from '@/utils/debounce';
 import { createSerialRunner, runWithConcurrency } from '@/utils/concurrency';
 import { createThrottledCheckpoint } from '@/utils/checkpoint';
@@ -38,14 +39,14 @@ import type { LibrarySearchTarget } from '@/types/book';
 import { navigateToLibrary, navigateToReader } from '@/utils/nav';
 import { splitLibraryOpenIds } from '@/utils/audiobook';
 import { listFormater, markBookDeleted } from '@/utils/book';
-import { getImportErrorMessage } from '@/services/errors';
-import { ingestFile } from '@/services/ingestService';
+import { BookFileNotFoundError, getImportErrorMessage, ImportError } from '@/services/errors';
+import { ingestFile, queueBookUpload } from '@/services/ingestService';
 import { saveBookMetadataEdit } from '@/services/bookMetadataEdit';
 import { eventDispatcher } from '@/utils/event';
 import { purgeCloudBookData } from '@/services/purgeCloudBookData';
 import { transferManager } from '@/services/transferManager';
 import { isReadestCloudStorageActive } from '@/services/sync/cloudSyncProvider';
-import { getFilename, getFolderImportGroupName, joinScannedPath } from '@/utils/path';
+import { getFilename, joinScannedPath } from '@/utils/path';
 import {
   extractCollectionPack,
   isReadestPackFile,
@@ -103,6 +104,8 @@ import {
   useFileSelector,
 } from '@/hooks/useFileSelector';
 import { lockScreenOrientation, selectDirectory, showFilePicker } from '@/utils/bridge';
+import { isLaunching, notifyLaunchReady } from '@/utils/launchReady';
+import { useAppShellVisible } from '@/context/AppShellContext';
 import { useAndroidPickedBooks } from '@/hooks/useAndroidFilePicker';
 import { requestStoragePermission } from '@/utils/permission';
 import { SUPPORTED_BOOK_EXTS } from '@/services/constants';
@@ -168,6 +171,12 @@ import FailedImportsDialog, { FailedImport } from './components/FailedImportsDia
 import ImportFromFolderDialog, {
   ImportFromFolderResult,
 } from './components/ImportFromFolderDialog';
+import {
+  findNovel,
+  saveNovelUpdate,
+  withNovelPrefix,
+  type NovelUpdate,
+} from '@/services/novel/novelUpdate';
 import ImportNovelDialog from './components/ImportNovelDialog';
 import ImportPastedTextDialog from './components/ImportPastedTextDialog';
 import NowPlayingBar from './components/NowPlayingBar';
@@ -196,6 +205,7 @@ const IMPORT_CHECKPOINT_INTERVAL_MS = 15 * 1000;
 // index over the same live library array, so overlapping runs re-import the
 // same files as duplicate rows (#5601).
 const enqueueImportRun = createSerialRunner();
+let importNeedsSave = false;
 const LIBRARY_SEARCH_MODES: LibrarySearchConfig['mode'][] = [
   'contains',
   'whole-words',
@@ -257,9 +267,12 @@ const LibraryPageWithSearchParams = () => {
   return <LibraryPageContent searchParams={searchParams} />;
 };
 
+type ImportFile = SelectedFile & { booknotes?: BookNote[] };
+
 const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchParams | null }) => {
   const router = useAppRouter();
   const { envConfig, appService } = useEnv();
+  const appShellVisible = useAppShellVisible();
   const { token, user } = useAuth();
   const {
     library: libraryBooks,
@@ -355,6 +368,12 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   // immediately. This prevents `showBookshelf` from briefly being false on
   // remount, which used to flash a placeholder before `initLibrary` finished.
   const [libraryLoaded, setLibraryLoaded] = useState(() => libraryBooks.length > 0);
+  // An e-ink launch keeps the page hidden until its shelves are up, so the
+  // loading dots give way to the whole library at once, not to its header.
+  const [shelfRendered, setShelfRendered] = useState(false);
+  const handleShelfRendered = useCallback(() => {
+    if (isLaunching()) setShelfRendered(true);
+  }, []);
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [isSelectAll, setIsSelectAll] = useState(false);
   const [isSelectNone, setIsSelectNone] = useState(false);
@@ -694,18 +713,24 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   useEffect(() => {
     if (appService?.hasWindow) {
       const currentWebview = getCurrentWebview();
-      const unlisten = currentWebview.listen('close-reader-window', async () => {
-        // Reader windows are independent Tauri webviews with their own
-        // libraryStore instance — progress / readingStatus / move-to-front
-        // updates from the reader window do NOT propagate to this main
-        // window's store. Reload from disk so the library reflects the
-        // changes the reader just persisted.
+      // Reader windows are webviews with stores of their own: what they saved
+      // is reloaded from disk.
+      const reload = async () => {
         const appService = await envConfig.getAppService();
-        const settings = await appService.loadSettings();
-        const library = await appService.loadLibraryBooks();
-        setSettings(settings);
-        setLibrary(library);
-      });
+        setSettings(await appService.loadSettings());
+        // Imports show books before saving them, so the shelf waits for both.
+        // If an import's final save failed, retry it before replacing the shelf.
+        await enqueueImportRun(async () => {
+          if (importNeedsSave) {
+            await appService.saveLibraryBooks(useLibraryStore.getState().library);
+            importNeedsSave = false;
+          }
+          setLibrary(await appService.loadLibraryBooks());
+        });
+      };
+      const unlisten = currentWebview.listen('close-reader-window', () =>
+        reload().catch((error) => console.error('Failed to reload library:', error)),
+      );
       return () => {
         unlisten.then((fn) => fn());
       };
@@ -934,6 +959,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
     const hasCachedLibrary = libraryLoadedFromDisk;
     const loadingTimeout = hasCachedLibrary ? null : setTimeout(() => setLoading(true), 500);
     const initLibrary = async () => {
+      const filesBefore = window.OPEN_WITH_FILES;
       const appService = await envConfig.getAppService();
       const settings = await appService.loadSettings();
       setSettings(settings);
@@ -974,11 +1000,15 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
       if (checkOpenWithBooks) {
         opened = await handleOpenWithBooks(appService, library);
       }
-      setCheckOpenWithBooks(opened);
-      if (!opened && checkLastOpenBooks && settings.openLastBooks) {
-        opened = await handleOpenLastBooks(appService, settings.lastOpenBooks, library);
+      // A file that arrived during this load is for the next one, which
+      // `useOpenWithBooks` starts with a new URL.
+      if (window.OPEN_WITH_FILES === filesBefore) {
+        setCheckOpenWithBooks(opened);
+        if (!opened && checkLastOpenBooks && settings.openLastBooks) {
+          opened = await handleOpenLastBooks(appService, settings.lastOpenBooks, library);
+        }
+        setCheckLastOpenBooks(opened);
       }
-      setCheckLastOpenBooks(opened);
 
       // Skip the redundant setLibrary on the cached path: the store already
       // contains the same array reference, and a no-op set would still
@@ -1118,14 +1148,17 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   }, [demoBooks, libraryLoaded]);
 
   const importBooks = (
-    files: SelectedFile[],
+    files: ImportFile[],
     groupId?: string,
     options: { silent?: boolean; skipped?: string[] } = {},
   ): Promise<{ failedPaths: string[]; importedCount: number }> =>
     // Whole runs are serialized (see enqueueImportRun); the lookup index is
     // built inside the run so a queued run sees everything the previous one
     // imported.
-    enqueueImportRun(() => importBooksRun(files, groupId, options));
+    enqueueImportRun(() => {
+      setLoading(true);
+      return importBooksRun(files, groupId, options).finally(() => setLoading(false));
+    });
 
   const handledMarketplaceEbooksRef = useRef<Set<number>>(new Set());
 
@@ -1192,11 +1225,10 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   }, [libraryLoaded, openMarketplaceEbook]);
 
   const importBooksRun = async (
-    files: SelectedFile[],
+    files: ImportFile[],
     groupId?: string,
     options: { silent?: boolean; skipped?: string[] } = {},
   ): Promise<{ failedPaths: string[]; importedCount: number }> => {
-    setLoading(true);
     const { library } = useLibraryStore.getState();
     // Build the lookup index ONCE per import batch so each book lookup is
     // O(1) instead of O(n) over the existing library. importBook also keeps
@@ -1232,7 +1264,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
 
     // A pack expands into its books, which land in their own groups unless the
     // import already targets a group.
-    const effectiveFiles: (SelectedFile & { packGroupName?: string })[] = [];
+    const effectiveFiles: (ImportFile & { packGroupName?: string })[] = [];
     for (const selectedFile of files) {
       const fileName = selectedFile.name || selectedFile.file?.name || selectedFile.path || '';
       if (appService && isReadestPackFile(fileName)) {
@@ -1283,7 +1315,11 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
           getGroupName,
         );
         if (resolvedGroupId === undefined && path && basePath) {
-          resolvedGroupName = getFolderImportGroupName(path, basePath);
+          resolvedGroupName = getWatchedFolderGroupName(
+            path,
+            basePath,
+            useSettingsStore.getState().settings.autoImportFolderGroups,
+          );
           resolvedGroupId = getGroupId(resolvedGroupName);
         }
         // Read settings from the store at call-time rather than the
@@ -1305,6 +1341,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
             retired,
             groupId: resolvedGroupId,
             groupName: resolvedGroupName,
+            booknotes: selectedFile.booknotes,
           },
           { appService, settings: liveSettings, isLoggedIn: !!user, appBooksPrefix },
         );
@@ -1348,7 +1385,9 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
 
     // Persist whatever the last checkpoint hasn't covered.
     if (successfulImports.length > 0) {
+      importNeedsSave = true;
       await checkpoint.flush();
+      importNeedsSave = false;
     }
 
     pushLibrary();
@@ -1379,7 +1418,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
       });
     }
 
-    setLoading(false);
     return { failedPaths, importedCount: successfulImports.length };
   };
 
@@ -1655,19 +1693,57 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
     await importBooks([{ file: book.file }], searchParams?.get('group') || '');
   };
 
-  // The dialog fetches the chapter list and assembles the EPUB itself
-  // (with its own progress/cancel UI) — from here on the built file takes
-  // exactly the local-file import path, same as a clipped page.
-  const handleImportNovelFile = async (file: File) => {
+  const handleImportNovelFile = async (file: File, update?: NovelUpdate) => {
     setIsSelectMode(false);
     const groupId = searchParams?.get('group') || '';
-    await importBooks([{ file }], groupId);
+    if (!update) return (await importBooks([{ file }], groupId)).importedCount > 0;
+    if (!appService) return false;
+    return enqueueImportRun(async () => {
+      setLoading(true);
+      try {
+        const rows = await saveNovelUpdate(
+          appService,
+          () => useLibraryStore.getState().library,
+          file,
+          update,
+        );
+        if (!rows) return false;
+        await updateBooks(envConfig, rows, { skipSave: true });
+        if (user) queueBookUpload(rows[0]!, useSettingsStore.getState().settings);
+        pushLibrary();
+        return true;
+      } finally {
+        setLoading(false);
+      }
+    });
   };
 
   const handleImportPastedText = async (file: File) => {
     setIsSelectMode(false);
     const { importedCount } = await importBooks([{ file }], getImportTargetGroupId());
     return importedCount > 0;
+  };
+
+  const handleMergeBooks = async (books: Book[]) => {
+    if (!appService || loading) return;
+    setLoading(true);
+    try {
+      const { mergeEpubs } = await import('@/services/mergeEpubs');
+      const merged = await mergeEpubs(appService, books, useSettingsStore.getState().settings, _);
+      const { importedCount } = await importBooks([merged], getImportTargetGroupId());
+      if (importedCount) handleSetSelectMode(false);
+    } catch (error) {
+      console.error('Failed to merge EPUBs:', error);
+      const message =
+        error instanceof BookFileNotFoundError
+          ? _('Book file is not available locally')
+          : error instanceof ImportError
+            ? _(error.message)
+            : _('Failed to merge EPUBs');
+      eventDispatcher.dispatch('toast', { type: 'error', message });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleImportComicFolder = async (file: File, isReconnect: boolean) => {
@@ -1952,6 +2028,8 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
     if (!enabled) delete minSizes[folder];
     else if (minSizeKB !== undefined) minSizes[folder] = minSizeKB;
     const minSizeChanged = minSizes[folder] !== liveSettings.autoImportFolderMinSizes?.[folder];
+    const groups = { ...liveSettings.autoImportFolderGroups };
+    if (!enabled) delete groups[folder];
     if (
       enabled === present &&
       flattenWanted === flattenPresent &&
@@ -1975,6 +2053,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
       autoImportFlattenFolders: nextFlatten,
       autoImportFolderFormats: formats,
       autoImportFolderMinSizes: minSizes,
+      autoImportFolderGroups: groups,
     };
     setSettings(nextSettings);
     try {
@@ -2226,17 +2305,30 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
 
   const isWebPwa = appService?.appPlatform === 'web' && appService.hasSafeAreaInset;
   const libraryBgClass = viewSettings?.isEink ? 'bg-base-100' : 'bg-base-200';
+  const isLibraryReady =
+    !!appService &&
+    !!insets &&
+    !checkOpenWithBooks &&
+    !checkLastOpenBooks &&
+    !checkPendingLaunchLink;
 
-  if (
-    !appService ||
-    !insets ||
-    checkOpenWithBooks ||
-    checkLastOpenBooks ||
-    checkPendingLaunchLink
-  ) {
+  useEffect(() => {
+    if (isLibraryReady && shelfRendered && appShellVisible) notifyLaunchReady();
+  }, [isLibraryReady, shelfRendered, appShellVisible]);
+
+  useEffect(() => {
+    if (!isLibraryReady || !libraryLoaded || shelfRendered || !isLaunching()) return;
+    const timer = setTimeout(handleShelfRendered, 1500);
+    return () => clearTimeout(timer);
+  }, [isLibraryReady, libraryLoaded, shelfRendered, handleShelfRendered]);
+
+  if (!isLibraryReady) {
     return (
       <div
-        className={clsx('full-height bg-base-200 eink:bg-base-100', isWebPwa && 'fixed inset-0')}
+        className={clsx(
+          'full-height bg-base-200 eink:bg-base-100 launching:bg-transparent',
+          isWebPwa && 'fixed inset-0',
+        )}
       />
     );
   }
@@ -2283,7 +2375,8 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
       ref={pageRef}
       aria-label={_('Your Library')}
       className={clsx(
-        'library-page text-base-content full-height flex select-none flex-col overflow-hidden',
+        // Not `invisible`: the shelf takes focus as it mounts, for a remote's arrow keys.
+        'library-page text-base-content full-height flex select-none flex-col overflow-hidden launching:opacity-0',
         libraryBgClass,
         isWebPwa && 'fixed inset-0',
         appService?.hasRoundedWindow && isRoundedWindow && 'window-border rounded-window',
@@ -2415,7 +2508,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
               />
             </div>
           )}
-          <BookshelvesDialog />
+          <BookshelvesDialog onShowCatalogs={handleShowOPDSDialog} />
           {showBookshelf && !isSelectMode && token && arcBooks.length > 0 && (
             <div className='flex px-4 border-b border-base-300 gap-x-6 pb-2 mb-4 text-sm font-medium'>
               <button
@@ -2464,12 +2557,14 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
                   >
                     <DropIndicator />
                     <Bookshelf
+                      onRendered={handleShelfRendered}
                       libraryBooks={libraryBooks}
                       isSelectMode={isSelectMode}
                       isSelectAll={isSelectAll}
                       isSelectNone={isSelectNone}
                       onScrollerRef={setScroller}
                       handleImportBooks={setImportMenuAnchor}
+                      onMergeBooks={handleMergeBooks}
                       handleBookUpload={handleBookUpload}
                       handleBookDownload={handleBookDownload}
                       handleBookDelete={handleBookDelete('both')}
@@ -2687,6 +2782,12 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
         isOpen={showImportNovel}
         onClose={() => setShowImportNovel(false)}
         onImport={handleImportNovelFile}
+        readPrevious={async (url, chapters, use) => {
+          const book = findNovel(useLibraryStore.getState().library, url);
+          if (!appService || !book) return;
+          const hash = book.hash;
+          return withNovelPrefix(appService, book, url, chapters, (prefix) => use(prefix, hash));
+        }}
       />
       <ImportPastedTextDialog
         isOpen={showImportPastedText}
@@ -2701,7 +2802,11 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
 
 const LibraryPage = () => {
   return (
-    <Suspense fallback={<div className='full-height bg-base-200 eink:bg-base-100' />}>
+    <Suspense
+      fallback={
+        <div className='full-height bg-base-200 eink:bg-base-100 launching:bg-transparent' />
+      }
+    >
       <LibraryPageWithSearchParams />
     </Suspense>
   );

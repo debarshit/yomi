@@ -16,6 +16,7 @@ import { useAutoFocus } from '@/hooks/useAutoFocus';
 import { useSettingsStore } from '@/store/settingsStore';
 import { isAbsBookOrphaned, useABSServerStore } from '@/store/absServerStore';
 import { useLibraryStore } from '@/store/libraryStore';
+import { useOPDSShelfStore } from '@/store/opdsShelfStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useMedianPageDurationsSecs } from '@/hooks/useMedianPageDurationSecs';
 import { useBookshelfDate } from '@/hooks/useBookshelfDate';
@@ -83,12 +84,14 @@ import { md5Fingerprint } from '@/utils/md5';
 import { isTauriAppPlatform } from '@/services/environment';
 import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
 import { splitLibraryOpenIds } from '@/utils/audiobook';
+import { getShelfEntryHash } from '@/services/opds/types';
 
 import { useSpatialNavigation } from '../hooks/useSpatialNavigation';
 import DeleteConfirmAlert from '@/components/DeleteConfirmAlert';
 import Spinner from '@/components/Spinner';
 import ModalPortal from '@/components/ModalPortal';
 import BookshelfItem from './BookshelfItem';
+import OPDSShelfItem, { createOPDSShelfBooks, getOPDSShelfURL } from './OPDSShelfItem';
 import { BookshelfDragDrop, BookshelfDragItem, type BookshelfDrop } from './BookshelfDragDrop';
 import { useBookshelfSelectionBox } from '../hooks/useBookshelfSelectionBox';
 import SelectModeActions from './SelectModeActions';
@@ -119,6 +122,7 @@ interface BookshelfProps {
   isSelectNone: boolean;
   onScrollerRef: (el: HTMLDivElement | null) => void;
   handleImportBooks: (anchor: HTMLElement) => void;
+  onMergeBooks?: (books: Book[]) => void;
   handleBookDownload: (
     book: Book,
     options?: { redownload?: boolean; queued?: boolean; silent?: boolean },
@@ -136,6 +140,8 @@ interface BookshelfProps {
   contentSearch: ContentSearchRequest | null;
   onSearchContents: () => void;
   onSearchProgress?: (value: number | null) => void;
+  /** Called when the first shelf content (rows or empty state) has mounted. */
+  onRendered?: () => void;
 }
 
 const DEFAULT_FOOTER_HEIGHT = 34;
@@ -147,6 +153,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   isSelectNone,
   onScrollerRef,
   handleImportBooks,
+  onMergeBooks,
   handleBookUpload,
   handleBookDownload,
   handleBookDelete,
@@ -160,6 +167,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   contentSearch,
   onSearchContents,
   onSearchProgress,
+  onRendered,
 }) => {
   const _ = useTranslation();
   const router = useRouter();
@@ -270,6 +278,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   const updateBooks = useLibraryStore((s) => s.updateBooks);
   const setSelectedBooks = useLibraryStore((s) => s.setSelectedBooks);
   const getSelectedBooks = useLibraryStore((s) => s.getSelectedBooks);
+  const getBookByHash = useLibraryStore((s) => s.getBookByHash);
   const toggleSelectedBook = useLibraryStore((s) => s.toggleSelectedBook);
   // The raw Set from the store: its identity only changes when the selection
   // does, so memos keyed on it stay stable across unrelated re-renders
@@ -444,6 +453,42 @@ const Bookshelf: React.FC<BookshelfProps> = ({
     manualGroupName,
     _,
   ]);
+  const opdsLists = useOPDSShelfStore((s) => s.lists);
+  // Catalog lists stand among the shelves. They stay out of `sections`: only
+  // library books are searched, selected and dragged.
+  const streamSections = useMemo<ShelfSection[]>(() => {
+    if (queryTerm || groupId) return sections;
+    return results.flatMap(({ definition }) => {
+      if (!definition.opds) return sections.filter((s) => s.definition.id === definition.id);
+      const entries = opdsLists[definition.id]?.entries;
+      if (!entries?.length) return [];
+      const list = definition.opds;
+      return {
+        definition: { ...definition, layout: resolveBookshelfLayout(definition, viewMode) },
+        items: createOPDSShelfBooks(entries, visibleBooks),
+        onViewAll: () => router.push(getOPDSShelfURL(list, settings.opdsCatalogs)),
+      };
+    });
+  }, [
+    queryTerm,
+    groupId,
+    sections,
+    results,
+    opdsLists,
+    visibleBooks,
+    viewMode,
+    router,
+    settings.opdsCatalogs,
+  ]);
+  const isEmpty = !visibleBooks.length && !streamSections.some((s) => s.definition.opds);
+  const searchResultsActive = !!contentSearch?.query.trim() && !!appService;
+  // An empty library or a shelf set with no rows renders no stream rows, so
+  // signal readiness here as well; non-empty shelves signal from the stream.
+  useEffect(() => {
+    if (isEmpty || streamSections.length === 0 || searchResultsActive) {
+      onRendered?.();
+    }
+  }, [isEmpty, streamSections.length, searchResultsActive, onRendered]);
   const sortedBookshelfItems = useMemo(
     () => sections.flatMap((section) => section.items),
     [sections],
@@ -990,6 +1035,13 @@ const Bookshelf: React.FC<BookshelfProps> = ({
 
   const selectedBooks = useMemo(() => Array.from(selectedBookSet), [selectedBookSet]);
 
+  const selectedEpubs =
+    isSelectMode && selectedBooks.length > 1
+      ? selectedBooks
+          .map(getBookByHash)
+          .filter((book): book is Book => book?.format === 'EPUB' && !book.deletedAt)
+      : [];
+
   // Bulk download (#5244): a selected group stands in for every book it shows,
   // which is how a 300-book folder gets onto a new device in one action. Only
   // worth computing while the select-mode bar is up.
@@ -1179,7 +1231,15 @@ const Bookshelf: React.FC<BookshelfProps> = ({
             };
           });
           parentAfterMove.current = { groupId, parent: moved.parent };
-          await saveBookshelfGroupChanges(envConfig, base, draft, moved.books);
+          await saveBookshelfGroupChanges(
+            envConfig,
+            base,
+            draft,
+            moved.books,
+            moved.oldGroupName && moved.newGroupName
+              ? { from: moved.oldGroupName, to: moved.newGroupName }
+              : undefined,
+          );
           return;
         }
         const grouped =
@@ -1267,48 +1327,69 @@ const Bookshelf: React.FC<BookshelfProps> = ({
       : DEFAULT_FOOTER_HEIGHT;
 
   const renderBookshelfItem = useCallback(
-    (item: Book | BooksGroup, mode: LibraryViewModeType, shelf: BookshelfDefinition) => (
-      <BookshelfDragItem
-        item={item}
-        shelf={shelf}
-        disabled={dragDisabled || shelf.sort.by !== 'custom'}
-      >
-        <BookshelfItem
-          dragEnabled={!dragDisabled && shelf.sort.by === 'custom'}
+    (item: Book | BooksGroup, mode: LibraryViewModeType, shelf: BookshelfDefinition) => {
+      const list = shelf.opds;
+      if (list && 'hash' in item) {
+        const entry = opdsLists[shelf.id]?.entries.find((e) => getShelfEntryHash(e) === item.hash);
+        return (
+          entry && (
+            <OPDSShelfItem
+              book={item}
+              entry={entry}
+              shelf={shelf}
+              mode={mode}
+              disabled={isSelectMode}
+              onOpen={() => router.push(getOPDSShelfURL(list, settings.opdsCatalogs, entry))}
+            />
+          )
+        );
+      }
+      return (
+        <BookshelfDragItem
           item={item}
-          mode={mode}
-          masonry={shelf.layout === 'masonry'}
-          coverFit={shelf.coverFit || 'crop'}
-          skeuomorphicCovers={shelf.skeuomorphicCovers}
-          showPageCount={shelf.showPageCount}
-          coverOnly={!!shelf.coverOnly && mode === 'grid'}
-          isSelectMode={isSelectMode}
-          itemSelected={
-            'hash' in item
-              ? selectedBookSet.has(item.hash)
-              : item.books.every((book) => selectedBookSet.has(book.hash)) ||
-                selectedBookSet.has(item.id)
-          }
-          setLoading={setLoading}
-          toggleSelection={(_id, extend) => toggleSelection(item, shelf.id, extend)}
-          handleGroupBooks={groupSelectedBooks}
-          handleBookUpload={handleBookUpload}
-          handleBookDownload={handleBookDownload}
-          handleBookDelete={handleBookDelete}
-          handleSetSelectMode={handleSetSelectMode}
-          handleShowDetailsBook={handleShowDetailsBook}
-          handleLibraryNavigation={(group) => handleLibraryNavigation(group, shelf.id)}
-          handleUpdateReadingStatus={handleUpdateReadingStatus}
-          transferProgress={'hash' in item ? (booksTransferProgress[item.hash] ?? null) : null}
-          showTimeRemaining={
-            resolveBookshelfMetadataSort(shelf).by === 'timeRemaining' ||
-            resolveBookshelfMetadataSort(shelf).thenBy === 'timeRemaining'
-          }
-          showSeriesIndex={showSeriesIndex}
-        />
-      </BookshelfDragItem>
-    ),
+          shelf={shelf}
+          disabled={dragDisabled || shelf.sort.by !== 'custom'}
+        >
+          <BookshelfItem
+            dragEnabled={!dragDisabled && shelf.sort.by === 'custom'}
+            item={item}
+            mode={mode}
+            masonry={shelf.layout === 'masonry'}
+            coverFit={shelf.coverFit || 'crop'}
+            skeuomorphicCovers={shelf.skeuomorphicCovers}
+            showPageCount={shelf.showPageCount}
+            coverOnly={!!shelf.coverOnly && mode === 'grid'}
+            isSelectMode={isSelectMode}
+            itemSelected={
+              'hash' in item
+                ? selectedBookSet.has(item.hash)
+                : item.books.every((book) => selectedBookSet.has(book.hash)) ||
+                  selectedBookSet.has(item.id)
+            }
+            setLoading={setLoading}
+            toggleSelection={(_id, extend) => toggleSelection(item, shelf.id, extend)}
+            handleGroupBooks={groupSelectedBooks}
+            handleBookUpload={handleBookUpload}
+            handleBookDownload={handleBookDownload}
+            handleBookDelete={handleBookDelete}
+            handleSetSelectMode={handleSetSelectMode}
+            handleShowDetailsBook={handleShowDetailsBook}
+            handleLibraryNavigation={(group) => handleLibraryNavigation(group, shelf.id)}
+            handleUpdateReadingStatus={handleUpdateReadingStatus}
+            transferProgress={'hash' in item ? (booksTransferProgress[item.hash] ?? null) : null}
+            showTimeRemaining={
+              resolveBookshelfMetadataSort(shelf).by === 'timeRemaining' ||
+              resolveBookshelfMetadataSort(shelf).thenBy === 'timeRemaining'
+            }
+            showSeriesIndex={showSeriesIndex}
+          />
+        </BookshelfDragItem>
+      );
+    },
     [
+      opdsLists,
+      settings.opdsCatalogs,
+      router,
       isSelectMode,
       selectedBookSet,
       toggleSelection,
@@ -1325,10 +1406,12 @@ const Bookshelf: React.FC<BookshelfProps> = ({
       dragDisabled,
     ],
   );
-  const lastShelf = sections.at(-1)?.definition;
+  const lastShelf = streamSections.at(-1)?.definition;
   const coverOnly = !!lastShelf?.coverOnly;
   const importTile =
-    visibleBooks.length > 0 && (lastShelf?.layout === 'grid' || lastShelf?.layout === 'masonry') ? (
+    visibleBooks.length > 0 &&
+    !lastShelf?.opds &&
+    (lastShelf?.layout === 'grid' || lastShelf?.layout === 'masonry') ? (
       <div
         className='bookshelf-import-item mx-0 my-2 sm:mx-4 sm:my-4'
         style={
@@ -1382,7 +1465,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
           </button>
         </div>
       )}
-      {!visibleBooks.length ? (
+      {isEmpty ? (
         <div className='flex min-h-0 flex-1 items-center-safe justify-center overflow-y-auto p-6'>
           <LibraryEmptyState onImport={handleImportBooks} />
         </div>
@@ -1417,7 +1500,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
                 (appService?.hasSafeAreaInset ? (safeAreaInsets?.bottom || 0) * 0.33 : 0)
               }
               pageDurations={pageDurations}
-              sections={sections}
+              sections={streamSections}
               autoColumns={settings.libraryAutoColumns}
               fixedColumns={settings.libraryColumns}
               footerHeight={footerHeight}
@@ -1425,6 +1508,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
               importTile={importTile}
               renderItem={renderBookshelfItem}
               onScrollerRef={handleScrollerRef}
+              onRendered={onRendered}
             />
           </BookshelfDragDrop>
           {isSelectMode && (
@@ -1469,9 +1553,10 @@ const Bookshelf: React.FC<BookshelfProps> = ({
           onStatus={showStatusSelection}
           onDownload={downloadSelectedBooks}
           onOfflineAudio={audioSelection.length ? openOfflineAudio : undefined}
-          audioPremium={!canDownloadAudio}
           onSend={sendSelectedBook}
           onPack={handlePackSelectedBooks}
+          onMerge={onMergeBooks && (() => onMergeBooks(selectedEpubs))}
+          canMerge={selectedEpubs.length > 1 && selectedEpubs.length === selectedBooks.length}
           onDelete={deleteSelectedBooks}
           onCancel={() => handleSetSelectMode(false)}
         />

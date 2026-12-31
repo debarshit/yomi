@@ -17,7 +17,7 @@ import {
   getReferencePageInfo,
 } from '@/utils/progress';
 import {
-  type BottomCornerRadii,
+  type CornerRadii,
   footerInfoVisible,
   footerReservesBand,
   getCornerClearance,
@@ -75,7 +75,7 @@ interface ProgressBarProps {
   // The spread's Column Gap (px) in effect, 0 when none (getSpreadColumnGap).
   columnGap?: number;
   // Rounded screen corners this footer's ends run into.
-  cornerRadii?: BottomCornerRadii;
+  cornerRadii?: CornerRadii;
   // A fixed-layout page that runs past the viewport (usePageOverflow): the
   // footer hides unless it has a band of its own below the page.
   hidden?: boolean;
@@ -129,7 +129,8 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
       : '{percent}%';
 
   const lang = localStorage?.getItem('i18nextLng') || '';
-  const localize = isVertical && lang.toLowerCase().startsWith('zh');
+  const localize =
+    viewSettings.chineseNumerals && isVertical && lang.toLowerCase().startsWith('zh');
   const pageInfo = bookData?.isFixedLayout ? section : pageinfo;
   // The 页码 pair calibrated into screen space: the renderer's page/pages are
   // the primary section's own measured spread coordinates (0-based), and
@@ -149,7 +150,7 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
   // re-renders the pair.
   useSyncExternalStore(subscribeChapterScreens, getChapterScreensVersion);
   const calibratedPair = usesScreenPages(viewSettings, bookData?.isFixedLayout, sections)
-    ? getScreenPageInfo(bookKey, view, sections!, progress, preview ?? view?.renderer)
+    ? getScreenPageInfo(bookKey, view, sections!, progress, preview ?? undefined)
     : null;
   const referenceInfo =
     readingProgressStyle === 'reference'
@@ -362,10 +363,8 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
   const textBottom = bottomPadding + viewSettings.marginBottomPx / 2 - fontSize / 2;
   const cornerClearance = (radius: number) =>
     isVertical ? 0 : getCornerClearance(radius, textBottom);
-  const inlinePadding = (inset: number, clearance: number, hostOffset = 0) => {
-    const padding = getMarginalInlinePadding(horizontalGap, inset, columnGap, hostOffset);
-    return clearance > 0 ? `max(${padding}, ${clearance.toFixed(1)}px)` : padding;
-  };
+  const inlinePadding = (inset: number, clearance: number, hostOffset = 0) =>
+    getMarginalInlinePadding(horizontalGap, inset, columnGap, hostOffset, clearance);
 
   return (
     <div

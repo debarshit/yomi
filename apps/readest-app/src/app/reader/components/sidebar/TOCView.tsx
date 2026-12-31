@@ -340,7 +340,7 @@ const TOCView: React.FC<{
   const handlePageClick = useCallback(
     (page: number) => {
       eventDispatcher.dispatch('navigate', { bookKey, index: page });
-      getView(bookKey)?.goTo(page);
+      getView(bookKey)?.goTo(page, { focus: true });
     },
     [bookKey, getView],
   );
@@ -522,7 +522,6 @@ const TOCView: React.FC<{
                     depth={row.depth}
                     pages={row.pages}
                     columns={thumbnailsPerRow}
-                    comic={comic}
                     currentPage={currentPage}
                     onPageClick={handlePageClick}
                   />

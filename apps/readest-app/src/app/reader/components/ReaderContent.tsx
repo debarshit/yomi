@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 
 import { Book } from '@/types/book';
 import { useEnv } from '@/context/EnvContext';
+import { useAppShellVisible } from '@/context/AppShellContext';
 import { useSettingsStore } from '@/store/settingsStore';
 import { flushPendingLibrarySave, useBookDataStore } from '@/store/bookDataStore';
 import { useLibraryStore } from '@/store/libraryStore';
@@ -24,7 +25,9 @@ import { isTauriAppPlatform } from '@/services/environment';
 import { ttsSessionManager } from '@/services/tts/TTSSessionManager';
 import { splitLibraryOpenIds } from '@/utils/audiobook';
 import { uniqueId } from '@/utils/misc';
+import { notifyLaunchReady } from '@/utils/launchReady';
 import { eventDispatcher } from '@/utils/event';
+import { releaseScreen } from '@/utils/holdScreen';
 import { transitionAway } from '@/utils/viewTransition';
 import {
   closeReaderWindowOrGoToLibrary,
@@ -153,6 +156,7 @@ const ReaderContent: React.FC<{ ids?: string; settings: SystemSettings }> = ({ i
     initViewState(envConfig, id, key, isPrimary).catch((error) => {
       console.log('Error initializing book', key, error);
       setErrorLoading(true);
+      releaseScreen();
       eventDispatcher.dispatch('toast', {
         message: _('Unable to open book'),
         callback: async () => {
@@ -390,7 +394,7 @@ const ReaderContent: React.FC<{ ids?: string; settings: SystemSettings }> = ({ i
       await saveOrAsk(async () => {
         // Read at each try: they can change in another window while it asks.
         await saveConfig(envConfig, bookKey, config, useSettingsStore.getState().settings);
-        // saveConfig defers the library.json write by up to 30s, and closing the
+        // saveConfig defers the library.json write by minutes, and closing the
         // last window quits the app on Windows/Linux before it lands: the shelf
         // then shows the old progress on the next launch (#6623).
         await flushPendingLibrarySave();
@@ -634,6 +638,17 @@ const ReaderContent: React.FC<{ ids?: string; settings: SystemSettings }> = ({ i
   useEffect(() => {
     if (openedQuickly || openingReplaced) setOpening(null);
   }, [openedQuickly, openingReplaced]);
+
+  // The book, its cover or spinner, or the error toast.
+  const appShellVisible = useAppShellVisible();
+  const firstBookKey = bookKeys?.[0];
+  const hasVisibleContent =
+    errorLoading ||
+    (!!firstBookKey &&
+      (loading || (!!getBookData(firstBookKey)?.bookDoc && !!getViewSettings(firstBookKey))));
+  useEffect(() => {
+    if (hasVisibleContent && appShellVisible) notifyLaunchReady();
+  }, [hasVisibleContent, appShellVisible]);
 
   const isWebPwa = appService?.appPlatform === 'web' && appService.hasSafeAreaInset;
   if (!bookKeys || bookKeys.length === 0) return null;

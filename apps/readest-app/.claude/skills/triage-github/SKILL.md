@@ -159,9 +159,11 @@ draft) and each foliate-js PR it depends on (all of them by `$OWNER`):
    These replies and pushes are part of the open PR's review, so they need
    no card. Wait for CodeRabbit's re-review after each push.
 4. **Ready** means: every check on the current head is green, CodeRabbit
-   has finished on that head, and no trusted thread is unanswered. Report
+   has finished on that head, no trusted thread is unanswered, and the PR has
+   no conflict with its base. On a conflict, merge the base into the branch in
+   the PR's worktree, resolve it, re-run the change's tests and push. Report
    each open PR's state in the tick report (green / red with the cause /
-   waiting on review / waiting on a dependency).
+   conflict / waiting on review / waiting on a dependency).
 5. **Merge card.** When a PR is ready and nothing it depends on is still
    open, write a `pending` card with doc id `pr-<N>` (`foliate-js-<N>` for
    foliate-js), `kind: "pr"`, `repo`, `verdict: "merge"`,
@@ -199,6 +201,7 @@ what it reported in `watch-seen.json`.
   `CODERABBIT_DONE`, `REVIEW`, `REVIEW_COMMENT`, `COMMENT` (each tagged
   `trusted` for CodeRabbit, `untrusted` for anyone else; the owner's own
   are not reported), `FOREIGN_COMMIT` (a commit not by the owner),
+  `CONFLICT <pr> head=<sha>` (with the base branch),
   `CLOSED <pr> merged=true|false`, and `WATCH_ERROR` (a failed read: look
   into it, never treat it as quiet). Handle each by running the steps above
   for that PR only. A red CI or a new review is worth a push notification
@@ -235,32 +238,32 @@ reply, which stays in the reporter's language. Otherwise `newTitle: null`.
 ## 0. What changed
 
 State lives in `${XDG_STATE_HOME:-$HOME/.local/state}/readest-loops/github.json`
-(`{"since": "<ISO time>"}`). Missing means the last 3 days. Record the time
-you start, and write it back only when the tick finishes.
+(`{"since": "<time>"}`). Record the time you start with
+`date -u +%Y-%m-%dT%H:%M:%SZ`, GitHub's own format, since times are compared as
+text. Write it back only when the tick finishes.
 
-Only threads created in the last 3 days are the loop's. Older ones are the
-maintainer's backlog, mostly large feature requests: leave them alone even
-when they get a new comment.
+The loop's issues are the 10 latest open ones, as at the top of GitHub's issues
+list. Older ones are the maintainer's backlog, mostly large feature requests:
+leave them alone even when they get a new comment.
 
 ```bash
-CREATED=$(date -u -d '3 days ago' +%Y-%m-%d)
-gh search issues --repo readest/readest --include-prs --created ">=$CREATED" \
-  --updated ">=${SINCE%%T*}" --limit 1000 \
-  --json number,title,isPullRequest,state,author,createdAt,updatedAt,url
+gh search issues --repo readest/readest --state open --sort created --limit 10 \
+  --json number,title,author,commentsCount,createdAt,updatedAt,url
+gh api --paginate 'repos/readest/readest/pulls?state=open&per_page=100' \
+  --jq ".[] | select(.updated_at >= \"$SINCE\") | \"#\(.number) \(.user.login)\""
 ```
 
-GitHub search takes dates only: a full timestamp in `--updated` silently
-matches nothing. It also returns at most 1,000 results: with exactly that many,
-search each day of `--created` on its own. Filter `updatedAt >= SINCE` on the
-result, and ignore an update that is only our own comment.
+Go through all ten every tick, not only those updated since the last one: when
+an issue closes, an older one moves up into the list. The second command lists
+the PRs that changed, by number and author only; with no `since` yet, it lists
+every open PR.
 
-Split the result: issues, `$OWNER`'s PRs (followed under "Follow the loop's
-open PRs") and everyone else's PRs (skipped unread, see Trust boundary). Skip a
-closed thread, and one whose newest comment is already ours and has no
-reply. Read every other thread to its last comment before acting: a reporter
-may have put the request on hold, answered a question or said a fix didn't
-work. Use `gh issue view N --json body,comments` (plain `gh issue view`
-fails on the deprecated Projects-classic field).
+Split the PRs: `$OWNER`'s (followed under "Follow the loop's open PRs") and
+everyone else's (skipped unread, see Trust boundary). Skip an issue whose
+newest comment is already ours. Read every other thread to its last comment
+before acting: a reporter may have put the request on hold, answered a
+question or said a fix didn't work. Use `gh issue view N --json body,comments`
+(plain `gh issue view` fails on the deprecated Projects-classic field).
 
 Hand independent issues to parallel forks, each in its own worktree and on
 its own dev-server port.

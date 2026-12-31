@@ -186,6 +186,12 @@ const fontPanelItems = [
     section: 'Font Weight',
   },
   {
+    id: 'settings.font.textThickness',
+    labelKey: _('Extra Thickness'),
+    keywords: ['font', 'weight', 'bold', 'thick', 'thin', 'stroke', 'text'],
+    section: 'Font Weight',
+  },
+  {
     id: 'settings.font.defaultFont',
     labelKey: _('Font Category'),
     keywords: ['font', 'family', 'serif', 'sans', 'default'],
@@ -198,21 +204,27 @@ const fontPanelItems = [
     section: 'CJK Font',
   },
   {
+    id: 'settings.font.fallbackFonts',
+    labelKey: _('Fallback Fonts'),
+    keywords: ['font', 'fallback', 'missing', 'rare', 'characters', 'glyph', 'cjk'],
+    section: 'CJK Font',
+  },
+  {
     id: 'settings.font.serifFont',
     labelKey: _('Serif Font'),
-    keywords: ['font', 'serif', 'family', 'typeface'],
+    keywords: ['font', 'serif', 'family', 'typeface', 'override', 'publisher'],
     section: 'Preferred Font',
   },
   {
     id: 'settings.font.sansSerifFont',
     labelKey: _('Sans-Serif Font'),
-    keywords: ['font', 'sans', 'serif', 'family', 'typeface'],
+    keywords: ['font', 'sans', 'serif', 'family', 'typeface', 'override', 'publisher'],
     section: 'Preferred Font',
   },
   {
     id: 'settings.font.monospaceFont',
     labelKey: _('Monospace Font'),
-    keywords: ['font', 'monospace', 'mono', 'code', 'fixed', 'width'],
+    keywords: ['font', 'monospace', 'mono', 'code', 'fixed', 'width', 'override', 'publisher'],
     section: 'Preferred Font',
   },
 ];
@@ -462,7 +474,17 @@ const ttsPanelItems = [
   {
     id: 'settings.tts.voices',
     labelKey: _('Voice Library'),
-    keywords: ['tts', 'voice', 'preview', 'default', 'language', 'gender', 'read aloud'],
+    keywords: [
+      'tts',
+      'voice',
+      'preview',
+      'default',
+      'language',
+      'gender',
+      'read aloud',
+      'offline',
+      'on-device',
+    ],
     section: 'TTS',
   },
   {
@@ -503,6 +525,12 @@ const controlPanelItems = [
     id: 'settings.control.clickToPaginate',
     labelKey: _('Click to Paginate'),
     keywords: ['click', 'tap', 'paginate', 'page', 'turn'],
+    section: 'Pagination',
+  },
+  {
+    id: 'settings.control.longPressToSelect',
+    labelKey: _('Long Press to Select Text'),
+    keywords: ['long', 'press', 'hold', 'touch', 'select', 'selection', 'text', 'disable', 'lock'],
     section: 'Pagination',
   },
   {
@@ -626,6 +654,24 @@ const controlPanelItems = [
     id: 'settings.control.screenWakeLock',
     labelKey: _('Keep Screen Awake'),
     keywords: ['screen', 'wake', 'lock', 'awake', 'sleep', 'display'],
+    section: 'Device',
+  },
+  {
+    id: 'settings.control.ttsScreenWakeLock',
+    labelKey: _('Keep Screen Awake During Read Aloud'),
+    keywords: ['screen', 'wake', 'lock', 'awake', 'sleep', 'display', 'tts', 'read', 'aloud'],
+    section: 'Device',
+  },
+  {
+    id: 'settings.control.openLinksInApp',
+    labelKey: _('Open Links in App'),
+    keywords: ['link', 'url', 'web', 'browser', 'external', 'in-app', 'custom', 'tabs', 'safari'],
+    section: 'Device',
+  },
+  {
+    id: 'settings.control.coverScreen',
+    labelKey: _('Cover Screen'),
+    keywords: ['cover', 'outer', 'screen', 'fold', 'foldable', 'flip', 'fit', 'crop', 'dim'],
     section: 'Device',
   },
   {
@@ -778,6 +824,12 @@ const integrationsPanelItems = [
     keywords: ['ai', 'llm', 'api key', 'openai', 'deepseek', 'ollama', 'x-ray', 'translation'],
     section: 'AI',
   },
+  {
+    id: 'settings.integrations.mcp',
+    labelKey: _('MCP Server'),
+    keywords: ['mcp', 'ai', 'agent', 'claude', 'chatgpt', 'grok', 'api key', 'highlights'],
+    section: 'AI',
+  },
 ];
 
 // custom panel items
@@ -869,11 +921,16 @@ export interface CommandRegistryOptions {
   showAbout: () => void;
   toggleTelemetry: () => void;
   isDesktop: boolean;
+  isMobile: boolean;
+  isMobileApp: boolean;
+  isAndroidApp: boolean;
+  hasEinkRefresh: boolean;
   // TODO: add reader-specific actions when reader is open (tts, bookmark, etc.)
 }
 
 export const buildCommandRegistry = (options: CommandRegistryOptions): CommandItem[] => {
-  const { _, openSettingsPanel, isDesktop } = options;
+  const { _, openSettingsPanel, isDesktop, isMobile, isMobileApp, isAndroidApp, hasEinkRefresh } =
+    options;
   const items: CommandItem[] = [];
 
   // helper to create settings item
@@ -909,8 +966,17 @@ export const buildCommandRegistry = (options: CommandRegistryOptions): CommandIt
     items.push(createSettingsItem(def, 'Theme'));
   }
 
-  // add control panel items
+  // add control panel items, without the rows ControlPanel doesn't show on this device
+  const deviceRows: Record<string, boolean> = {
+    'settings.control.autoFullRefresh': hasEinkRefresh,
+    'settings.control.alwaysShowStatusBar': isMobileApp,
+    'settings.control.longPressToSelect': isMobileApp,
+    'settings.control.coverScreen': isAndroidApp,
+    'settings.control.openLinksInApp': isMobileApp,
+    'settings.control.autohideCursor': !isMobile,
+  };
   for (const def of controlPanelItems) {
+    if (deviceRows[def.id] === false) continue;
     items.push(createSettingsItem(def, 'Control', 'Behavior'));
   }
 

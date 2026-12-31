@@ -30,6 +30,8 @@ export interface ShelfSection {
   definition: BookshelfDefinition;
   items: (Book | BooksGroup)[];
   hideHeading?: boolean;
+  /** The shelf shows the start of a longer list, which this opens. */
+  onViewAll?: () => void;
 }
 interface StreamProps {
   sections: ShelfSection[];
@@ -52,6 +54,8 @@ interface StreamProps {
   navigationBottomInset?: number;
   /** Identifies the shelf view; its scroll state survives remounts (open a book, come back). */
   scrollKey?: string;
+  /** Called once the first shelf rows are actually mounted (used to release the e-ink launch placeholder). */
+  onRendered?: () => void;
   /** Remounts the scroller when it changes (into or out of a group), so each view restores its own position. */
   navigationKey?: string;
 }
@@ -319,6 +323,7 @@ interface VirtuosoShelfProps {
   setStart: (atTop: boolean) => void;
   setEnd: (atBottom: boolean) => void;
   renderRowContent: (row: StreamRow) => ReactNode;
+  onRendered?: () => void;
 }
 const VirtuosoShelf = ({
   scrollKey,
@@ -333,6 +338,7 @@ const VirtuosoShelf = ({
   setStart,
   setEnd,
   renderRowContent,
+  onRendered,
 }: VirtuosoShelfProps) => {
   const virtuoso = useRef<VirtuosoHandle>(null);
   // When the rows changed while away (a new column count, a book added), the
@@ -385,7 +391,10 @@ const VirtuosoShelf = ({
         components={COMPONENTS}
         scrollerRef={handleScrollerRef}
         itemsRendered={(items) => {
-          if (items.length > 0) setRenderedRows(rows);
+          if (items.length > 0) {
+            setRenderedRows(rows);
+            if (renderedRows !== rows) onRendered?.();
+          }
         }}
         atTopStateChange={setStart}
         atBottomStateChange={setEnd}
@@ -413,6 +422,7 @@ export default function BookshelfStream({
   navigationBottomInset = 0,
   scrollKey,
   navigationKey,
+  onRendered,
 }: StreamProps) {
   const _ = useTranslation();
   const root = useRef<HTMLDivElement>(null);
@@ -465,12 +475,24 @@ export default function BookshelfStream({
       );
     if (row.type === 'heading')
       return (
-        <h2
-          data-shelf-id={definition.id}
-          className='transform-wrapper px-4 pb-1 pt-2 text-sm font-semibold sm:px-6 sm:pt-4'
-        >
-          {name}
-        </h2>
+        <div className='transform-wrapper flex items-start'>
+          <h2
+            data-shelf-id={definition.id}
+            className='min-w-0 flex-1 px-4 pb-1 pt-2 text-sm font-semibold sm:px-6 sm:pt-4'
+          >
+            {name}
+          </h2>
+          {row.section.onViewAll && (
+            <button
+              type='button'
+              className='touch-target text-base-content/70 eink:text-base-content hover:text-base-content me-4 mt-2 flex shrink-0 items-center text-sm sm:me-6 sm:mt-4'
+              onClick={row.section.onViewAll}
+            >
+              {_('View All')}
+              <MdChevronRight aria-hidden className='h-4 w-4 rtl:-scale-x-100' />
+            </button>
+          )}
+        </div>
       );
     if (row.type === 'empty')
       return (
@@ -552,6 +574,7 @@ export default function BookshelfStream({
           setStart={setStart}
           setEnd={setEnd}
           renderRowContent={renderRowContent}
+          onRendered={onRendered}
         />
         {pageNavigation && !hidePageButtons && (
           <nav

@@ -7,6 +7,7 @@ import { useAppUrlIngress } from '@/hooks/useAppUrlIngress';
 import { useOpenWithBooks } from '@/hooks/useOpenWithBooks';
 import { useOpenLaunchLinks } from '@/hooks/useOpenLaunchLinks';
 import { useHomeScreenWidgets } from '@/hooks/useHomeScreenWidgets';
+import { useCoverScreen } from '@/hooks/useCoverScreen';
 import { useOpenShareLink } from '@/hooks/useOpenShareLink';
 import { useOpenBuddyReadLink } from '@/hooks/useOpenBuddyReadLink';
 import { useOpenDeviceLink } from '@/hooks/useOpenDeviceLink';
@@ -28,6 +29,7 @@ export default function Page() {
   useOpenWithBooks();
   useOpenLaunchLinks();
   useHomeScreenWidgets();
+  useCoverScreen();
   useOpenShareLink();
   useOpenBuddyReadLink();
   useOpenDeviceLink();

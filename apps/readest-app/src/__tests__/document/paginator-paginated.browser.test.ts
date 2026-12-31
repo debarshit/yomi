@@ -481,7 +481,8 @@ describe('Paginator multi-view architecture (browser)', () => {
   describe('Accessibility: off-screen pre-loaded views are hidden from AT', () => {
     const getViewWrappers = (el: Renderer) => {
       const container = el.shadowRoot?.getElementById('container');
-      return container ? (Array.from(container.children) as HTMLElement[]) : [];
+      const children = container ? (Array.from(container.children) as HTMLElement[]) : [];
+      return children.filter(({ id }) => id !== 'end-page');
     };
     const wrapperContainsIframeForIndex = (wrapper: HTMLElement, doc: Document) =>
       wrapper.querySelector('iframe')?.contentDocument === doc;
@@ -1116,6 +1117,7 @@ describe('FoliateView CFI navigation (browser)', () => {
         timeout: 5000,
       });
       let previews: unknown[] = [];
+      let shift: number | undefined;
       const onPreview = (e: Event) => previews.push((e as CustomEvent).detail);
       view.addEventListener('preview', onPreview);
       // It is refused while sections load (#9434), and a resize can cancel it
@@ -1123,13 +1125,19 @@ describe('FoliateView CFI navigation (browser)', () => {
       await vi.waitUntil(
         async () => {
           previews = [];
-          return (await view.renderer.previewPage!(forward, async () => 'captured')) !== null;
+          const result = await view.renderer.previewPage!(forward, async () => {
+            shift = view.renderer.previewShift;
+            return 'captured';
+          });
+          return result !== null;
         },
         { timeout: 10000, interval: 20 },
       );
       view.removeEventListener('preview', onPreview);
       expect(previews).toHaveLength(2);
       expect(previews[1]).toBeNull();
+      expect(shift).toBeCloseTo(forward ? view.renderer.size : -view.renderer.size, 0);
+      expect(view.renderer.previewShift).toBe(0);
       const preview = previews[0] as Record<string, unknown>;
 
       const relocates: Record<string, unknown>[] = [];

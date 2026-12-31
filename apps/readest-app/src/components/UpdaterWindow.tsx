@@ -335,7 +335,7 @@ export const UpdaterContent = ({
           });
           return;
         }
-        // Windows-portable / Linux-AppImage / Android: download, verify, install.
+        // Windows-portable / Linux-AppImage / Android / e-reader: download, verify, install.
         const fileName = n.url.split('/').pop() || `${BRAND_NAME}_${n.version}`;
         let filePath: string;
         if (n.platformKey.includes('portable')) {
@@ -347,6 +347,12 @@ export const UpdaterContent = ({
           filePath = await appService!.resolveFilePath(fileName, 'Cache');
         }
         await downloadWithProgress(n.url, filePath, onEvent);
+        if (window.__READEST_PACKAGE) {
+          // Readest Lite checks the signature itself, installs and starts again:
+          // this only ever returns to say that it failed.
+          await invoke('install_update', { path: filePath, signature: n.signature });
+          return;
+        }
         const ok = await verifyUpdateSignature(filePath, n.signature, READEST_UPDATER_PUBKEY);
         if (!ok) {
           console.error('Nightly signature verification failed; aborting install');
@@ -603,7 +609,9 @@ export const UpdaterContent = ({
                               ? `${Math.floor(contentLength / 1024 / 1024)} MB`
                               : '0 MB',
                           })
-                        : _('Download finished')}
+                        : window.__READEST_PACKAGE
+                          ? _('Installing…')
+                          : _('Download finished')}
                     </p>
                   </div>
                 )}
@@ -705,6 +713,9 @@ export const UpdaterContent = ({
   );
 };
 
+// A page still loading has no window yet: what it should show waits for it.
+let pendingEvent: CustomEvent | null = null;
+
 export const setUpdaterWindowVisible = (
   visible: boolean,
   latestVersion: string,
@@ -712,13 +723,12 @@ export const setUpdaterWindowVisible = (
   checkUpdate = true,
   nightlyUpdate?: ResolvedNightlyUpdate,
 ) => {
+  const event = new CustomEvent('setDialogVisibility', {
+    detail: { visible, latestVersion, lastVersion, checkUpdate, nightlyUpdate },
+  });
   const dialog = document.getElementById('updater_window');
-  if (dialog) {
-    const event = new CustomEvent('setDialogVisibility', {
-      detail: { visible, latestVersion, lastVersion, checkUpdate, nightlyUpdate },
-    });
-    dialog.dispatchEvent(event);
-  }
+  if (dialog) dialog.dispatchEvent(event);
+  else pendingEvent = event;
 };
 
 export const UpdaterWindow = () => {
@@ -747,6 +757,8 @@ export const UpdaterWindow = () => {
     if (el) {
       el.addEventListener('setDialogVisibility', handleCustomEvent as EventListener);
     }
+    if (pendingEvent) handleCustomEvent(pendingEvent);
+    pendingEvent = null;
 
     return () => {
       if (el) {

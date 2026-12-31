@@ -22,6 +22,7 @@ import {
   getBaseFontSize,
   getFootnoteStyles,
   getStyles,
+  getTextStrokeWidth,
   getThemeCode,
   keepTextAlignment,
 } from '@/utils/style';
@@ -157,10 +158,10 @@ const FootnotePopup: React.FC<FootnotePopupProps> = ({
   };
 
   const _ = useTranslation();
-  const { appService } = useEnv();
+  const { appService, envConfig } = useEnv();
   const getBookData = useBookDataStore((s) => s.getBookData);
   const { getView, getViewSettings } = useReaderStore();
-  const { getLoadedFonts } = useCustomFontStore();
+  const { getLoadedFonts, loadUsedFonts } = useCustomFontStore();
   const view = getView(bookKey);
   const viewSettings = getViewSettings(bookKey)!;
   const isVertical = popupVertical ?? !!viewSettings.vertical;
@@ -187,8 +188,9 @@ const FootnotePopup: React.FC<FootnotePopupProps> = ({
     (s) => s.booksData[bookKey.split('-')[0]!]?.book?.primaryLanguage,
   );
   const vocabularyMarksSignature = useVocabularyStore((s) => {
-    const { learning, mastered } = s.getLearningAndMastered(vocabularyLang(bookLang));
-    return JSON.stringify([[...learning], [...mastered]]);
+    if (!viewSettings?.wordLensEnabled) return;
+    const { learning, mastered, grouped } = s.getLearningAndMastered(vocabularyLang(bookLang));
+    return JSON.stringify([[...learning], [...mastered], [...(grouped ?? [])]]);
   });
   const booknotes = useBookDataStore((s) => s.booksData[bookKey.split('-')[0]!]?.config?.booknotes);
 
@@ -501,10 +503,14 @@ const FootnotePopup: React.FC<FootnotePopupProps> = ({
         keepTextAlignment(doc);
         mountWhiteTransparencyFilter(doc);
         mountDarkMonochromeFilter(doc, getThemeCode().fg);
-        mountAdditionalFonts(doc, isCJKLang(bookData.book?.primaryLanguage));
-        getLoadedFonts().forEach((font) => {
-          mountCustomFont(doc, font);
-        });
+        mountAdditionalFonts(
+          doc,
+          isCJKLang(bookData.book?.primaryLanguage),
+          getViewSettings(bookKey)!,
+        );
+        const mountFonts = () => getLoadedFonts().forEach((font) => mountCustomFont(doc, font));
+        mountFonts();
+        void loadUsedFonts(envConfig, viewSettings, doc).then(mountFonts);
 
         // Surface text selections made inside the popup document to the
         // Annotator. The CFI is mapped into the pristine section when the
@@ -951,6 +957,8 @@ const FootnotePopup: React.FC<FootnotePopupProps> = ({
       elem.style.fontSize = `${getBaseFontSize(viewSettings)}px`;
       elem.style.lineHeight = `${viewSettings.lineHeight}`;
       elem.style.fontWeight = `${viewSettings.fontWeight}`;
+      elem.style.webkitTextStrokeWidth = getTextStrokeWidth(viewSettings.textThickness);
+      elem.style.paintOrder = 'stroke';
       // Measure the text in the room the popup actually gives it — the seed
       // less the container border — so the paragraph wraps identically once
       // mounted (#5999).

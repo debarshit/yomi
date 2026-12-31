@@ -18,10 +18,10 @@ import {
   ParagraphPresentation,
 } from '@/utils/paragraphPresentation';
 import { getTextSubRange, rangeTextExcludingInert } from '@/services/tts/wordHighlight';
-import { getIndexFromCfi } from '@/utils/cfi';
+import { getSectionIndex } from '@/utils/cfi';
 import { isRangeLike } from '@/utils/range';
 import { getHighlightColorHex } from '../../utils/annotatorUtil';
-import { getBaseFontFamily } from '@/utils/style';
+import { getBaseFontFamily, getTextThicknessStyles } from '@/utils/style';
 import { loadShortcuts } from '@/helpers/shortcuts';
 import { matchesShortcut } from '@/utils/shortcutKeys';
 import TTSFollowIndicator, { TtsSyncStatus } from '../tts/TTSFollowIndicator';
@@ -472,6 +472,34 @@ const ParagraphOverlay: React.FC<ParagraphOverlayProps> = ({
     containerRef.current?.focus({ preventScroll: true });
   }, [isVisible]);
 
+  // Long Press to Select Text turned off (#10174). iOS doesn't send this event
+  // for a long press: FoliateViewer turns it off natively there.
+  const isLongPressOff = !!appService?.isMobileApp && !!viewSettings?.disableLongPressSelect;
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!isVisible || !content || !isLongPressOff) return;
+    let pointerType = '';
+    const handlePointerDown = (e: PointerEvent) => {
+      pointerType = e.pointerType;
+    };
+    const handlePointerEnd = () => {
+      pointerType = '';
+    };
+    const handleSelectStart = (e: Event) => {
+      if (pointerType === 'touch') e.preventDefault();
+    };
+    content.addEventListener('pointerdown', handlePointerDown);
+    content.addEventListener('pointerup', handlePointerEnd);
+    content.addEventListener('pointercancel', handlePointerEnd);
+    content.addEventListener('selectstart', handleSelectStart);
+    return () => {
+      content.removeEventListener('pointerdown', handlePointerDown);
+      content.removeEventListener('pointerup', handlePointerEnd);
+      content.removeEventListener('pointercancel', handlePointerEnd);
+      content.removeEventListener('selectstart', handleSelectStart);
+    };
+  }, [isVisible, isLongPressOff]);
+
   // Keydown handler bound to the dialog element. Keeps every key inside the
   // overlay (stopPropagation) so the global shortcut handler never sees it — the
   // toggle therefore fires exactly once.
@@ -656,7 +684,7 @@ const ParagraphOverlay: React.FC<ParagraphOverlayProps> = ({
     const groups = new Map<string, { css: string; ranges: Range[] }>();
     for (const note of booknotes) {
       if (note.type !== 'annotation' || note.deletedAt || !note.style || !note.color) continue;
-      if (getIndexFromCfi(note.cfi) !== index) continue;
+      if (getSectionIndex(view?.book, note.cfi) !== index) continue;
       const offsets: { start: number; end: number }[] = [];
       try {
         const anchor = view.resolveCFI(note.cfi)?.anchor(doc);
@@ -704,6 +732,7 @@ const ParagraphOverlay: React.FC<ParagraphOverlayProps> = ({
 
   const handleTouchStart = useCallback(
     (e: React.TouchEvent) => {
+      if (viewSettings?.disableSwipe) return;
       // A finger on a selected paragraph is dragging the selection, not swiping.
       if (getCloneSelection()) return;
       const touchStartY = e.touches[0]?.clientY ?? 0;
@@ -866,16 +895,18 @@ const ParagraphOverlay: React.FC<ParagraphOverlayProps> = ({
             ? 'right'
             : null;
 
-      const action = zone
-        ? getParagraphActionForZone(zone, activePresentation ?? viewSettings)
-        : null;
+      const action =
+        zone && !viewSettings?.disableClick
+          ? getParagraphActionForZone(zone, activePresentation ?? viewSettings)
+          : null;
       const act = () => {
         if (action === 'prev') {
           eventDispatcher.dispatch('paragraph-prev', { bookKey });
         } else if (action === 'next') {
           eventDispatcher.dispatch('paragraph-next', { bookKey });
         } else {
-          // A tap in the neutral center zone reveals the controls so the exit
+          // A tap in the neutral center zone, or anywhere while Click to Paginate
+          // is off, reveals the controls so the exit
           // button stays reachable on touch after the bar has auto-hidden.
           eventDispatcher.dispatch('paragraph-show-controls', { bookKey });
         }
@@ -990,6 +1021,11 @@ const ParagraphOverlay: React.FC<ParagraphOverlayProps> = ({
           .paragraph-content > :last-child {
             margin-block-end: 0;
           }
+
+          ${getTextThicknessStyles(
+            `[data-book-key="${bookKey}"] .paragraph-content`,
+            viewSettings?.textThickness,
+          )}
 
           ::highlight(${TTS_HIGHLIGHT_NAME}) {
             ${ttsHighlightCss}

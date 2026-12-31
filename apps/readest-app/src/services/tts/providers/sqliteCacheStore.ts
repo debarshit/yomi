@@ -87,6 +87,7 @@ export interface SqliteTTSCacheStoreOptions {
 
 interface EntryRow extends DatabaseRow {
   audio: unknown;
+  pack_path: string | null;
   boundaries: string;
   duration_ms: number | null;
   pack_id: number | null;
@@ -280,14 +281,20 @@ export class SqliteTTSCacheStore implements TTSCacheStore {
     return this.#ready;
   }
 
-  async get(key: string): Promise<TTSCacheEntry | null> {
-    await this.#ensureSchema();
-    const rows = await this.#db.select<EntryRow>(
-      `SELECT audio, boundaries, duration_ms, pack_id, pack_offset, pack_length
-         FROM entries WHERE key = ?`,
+  async #entry(key: string) {
+    const [row] = await this.#db.select<EntryRow>(
+      `SELECT e.audio, e.boundaries, e.duration_ms, e.pack_id, e.pack_offset, e.pack_length,
+              p.path AS pack_path
+         FROM entries e LEFT JOIN packs p ON p.id = e.pack_id
+        WHERE e.key = ?`,
       [key],
     );
-    const row = rows[0];
+    return row;
+  }
+
+  async get(key: string): Promise<TTSCacheEntry | null> {
+    await this.#ensureSchema();
+    const row = await this.#entry(key);
     if (!row) return null;
     const audio = toArrayBuffer(row.audio) ?? (await this.#readPackedAudio(key, row));
     if (!audio) return null;
@@ -312,11 +319,7 @@ export class SqliteTTSCacheStore implements TTSCacheStore {
     ) {
       return null;
     }
-    const packs = await this.#db.select<DatabaseRow & { path: string }>(
-      'SELECT path FROM packs WHERE id = ?',
-      [row.pack_id],
-    );
-    const path = packs[0]?.path;
+    const path = row.pack_path;
     if (!path) {
       // Dangling pack reference (crash artifact or interleaved eviction):
       // detach to a loose miss so the next synthesis repopulates the row
@@ -325,8 +328,8 @@ export class SqliteTTSCacheStore implements TTSCacheStore {
         `UPDATE entries
             SET pack_id = NULL, audio = NULL, size = 0,
                 pack_offset = NULL, pack_length = NULL
-          WHERE key = ?`,
-        [key],
+          WHERE key = ? AND pack_id = ?`,
+        [key, row.pack_id],
       );
       return null;
     }
@@ -345,12 +348,7 @@ export class SqliteTTSCacheStore implements TTSCacheStore {
       // The heal may have repointed this entry to a surviving pack: retry so
       // the reader gets the audio instead of a false miss. Each retry removes
       // a pack row, so this terminates.
-      const healed = await this.#db.select<EntryRow>(
-        `SELECT audio, boundaries, duration_ms, pack_id, pack_offset, pack_length
-           FROM entries WHERE key = ?`,
-        [key],
-      );
-      const healedRow = healed[0];
+      const healedRow = await this.#entry(key);
       if (!healedRow) return null;
       const healedAudio = toArrayBuffer(healedRow.audio);
       if (healedAudio) return healedAudio;
@@ -432,9 +430,13 @@ export class SqliteTTSCacheStore implements TTSCacheStore {
   // Manifest writes run one at a time: a sentence's key and the keys of the
   // parts before its last take several statements, which must not interleave.
   #writeManifest(write: () => Promise<void>): Promise<void> {
-    const run = this.#manifestWrites.catch(() => {}).then(write);
+    const run = this.#afterWrites(write);
     this.#manifestWrites = run;
     return run;
+  }
+
+  #afterWrites<T>(run: () => Promise<T>): Promise<T> {
+    return this.#manifestWrites.catch(() => {}).then(run);
   }
 
   async #registerSectionMarks(section: number, marks: SectionMark[]): Promise<void> {
@@ -1008,11 +1010,7 @@ export class SqliteTTSCacheStore implements TTSCacheStore {
         // content is identical by key, so embedding a copy is safe. Read the
         // row again: repairing an earlier sentence's pack may have moved this
         // one to a surviving pack.
-        const [current] = await this.#db.select<EntryRow>(
-          `SELECT audio, boundaries, duration_ms, pack_id, pack_offset, pack_length
-             FROM entries WHERE key = ?`,
-          [row.key],
-        );
+        const current = await this.#entry(row.key);
         audio = current ? await this.#readPackedAudio(row.key, current) : null;
       }
       if (!audio) {
@@ -1254,34 +1252,45 @@ export class SqliteTTSCacheStore implements TTSCacheStore {
     return out;
   }
 
-  // Per-ordinal seconds for one voice's cached sentences of a section. Reads
+  // Per-ordinal seconds for a section's cached sentences that end in one of
+  // these voices. Reads
   // boundaries/duration_ms only (audio stays untouched, packed or not):
   // decode-time duration when recorded, else the last word boundary's end.
-  async getSectionDurations(section: number, voice: string): Promise<Map<number, number>> {
+  // The other parts of a split sentence count too, in whatever voice they are;
+  // one that is stored no more leaves the sentence out.
+  async getSectionDurations(section: number, ...voices: string[]): Promise<Map<number, number>> {
     await this.#ensureSchema();
     const out = new Map<number, number>();
-    const rows = await this.#db.select<
-      DatabaseRow & { ordinal: number; boundaries: string; duration_ms: number | null }
-    >(
-      `SELECT mm.ordinal, e.boundaries, e.duration_ms FROM manifest_marks mm
+    const inVoices = `e.voice IN (${voices.map(() => '?').join(', ')})`;
+    const rows = await this.#afterWrites(() =>
+      this.#db.select<
+        DatabaseRow & { ordinal: number; boundaries: string | null; duration_ms: number | null }
+      >(
+        `SELECT mm.ordinal, e.boundaries, e.duration_ms FROM manifest_marks mm
          JOIN entries e ON e.key = mm.key
-        WHERE mm.section = ? AND e.voice = ?`,
-      [section, voice],
+        WHERE mm.section = ? AND ${inVoices}
+       UNION ALL
+       SELECT lk.ordinal, le.boundaries, le.duration_ms FROM manifest_lead_keys lk
+         JOIN manifest_marks mm ON mm.section = lk.section AND mm.ordinal = lk.ordinal
+         JOIN entries e ON e.key = mm.key
+         LEFT JOIN entries le ON le.key = lk.key
+        WHERE lk.section = ? AND ${inVoices}`,
+        [section, ...voices, section, ...voices],
+      ),
     );
     for (const row of rows) {
       let seconds = row.duration_ms != null ? row.duration_ms / 1000 : 0;
       if (!(seconds > 0)) {
         try {
-          const boundaries = JSON.parse(row.boundaries) as TTSWordBoundary[];
+          const boundaries = JSON.parse(row.boundaries ?? '[]') as TTSWordBoundary[];
           const last = boundaries[boundaries.length - 1];
           // Boundary offsets are Edge wire ticks (100ns) from stream start.
           if (last) seconds = (last.offset + last.duration) / 10_000_000;
-        } catch {
-          continue;
-        }
+        } catch {}
       }
-      if (seconds > 0) out.set(row.ordinal, seconds);
+      out.set(row.ordinal, seconds > 0 ? (out.get(row.ordinal) ?? 0) + seconds : NaN);
     }
+    for (const [ordinal, seconds] of out) if (Number.isNaN(seconds)) out.delete(ordinal);
     return out;
   }
 

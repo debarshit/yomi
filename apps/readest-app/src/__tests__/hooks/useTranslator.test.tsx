@@ -43,6 +43,7 @@ vi.mock('@/services/sync/replicaPublish', () => ({
 
 import { useTranslator } from '@/hooks/useTranslator';
 import { useCustomTranslatorStore } from '@/store/customTranslatorStore';
+import { eventDispatcher } from '@/utils/event';
 import {
   getTranslatorDisplayLabel,
   getTranslators,
@@ -110,6 +111,31 @@ describe('custom translators in the registry and useTranslator', () => {
     expect(generateTextMock.mock.calls[0]![0].system).toContain('Candide');
     const cacheKey = storeInCacheMock.mock.calls[0]![4] as string;
     expect(cacheKey).toMatch(/^custom:llm#/);
+  });
+
+  it('returns translations it could not save, and warns once', async () => {
+    generateTextMock.mockResolvedValue({ text: 'Bonjour' });
+    storeInCacheMock.mockResolvedValue(false);
+    const dispatch = vi.spyOn(eventDispatcher, 'dispatch');
+    // The popup mounts the hook again for every lookup.
+    for (const text of ['Hello', 'Hi']) {
+      const { result, unmount } = renderHook(() =>
+        useTranslator({ provider: 'custom:llm', targetLang: 'fr' }),
+      );
+      await waitFor(() => expect(result.current.translator?.name).toBe('custom:llm'));
+      let out: string[] = [];
+      await act(async () => {
+        out = await result.current.translate([text]);
+      });
+      expect(out).toEqual(['Bonjour']);
+      expect(result.current.loading).toBe(false);
+      unmount();
+    }
+    const warnings = dispatch.mock.calls.filter(([event]) => event === 'toast');
+    dispatch.mockRestore();
+    expect(warnings).toEqual([
+      ['toast', { message: 'Could not save translations to the local cache.', type: 'warning' }],
+    ]);
   });
 
   it('falls back to a built-in translator when the custom one is missing', async () => {
@@ -215,14 +241,20 @@ describe('translations of a book synced with Book Data', () => {
     expect(dest.lists).toBe(1);
   });
 
-  it('syncs nothing with Book Data off', async () => {
+  it('does not ask again with Book Data off once the shared cache let a translation go', async () => {
     h.destinations = [];
     generateTextMock.mockResolvedValue({ text: 'Bonjour' });
     const app = device();
-    const { hook, out } = await translateOn(app);
-    expect(out).toEqual(['Bonjour']);
-    hook.unmount();
+    const first = await translateOn(app);
+    expect(first.out).toEqual(['Bonjour']);
+    first.hook.unmount();
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(app.files.size).toBe(0);
+
+    generateTextMock.mockReset();
+    // Starts with an empty shared cache.
+    const later = await translateOn(app);
+    expect(later.out).toEqual(['Bonjour']);
+    expect(generateTextMock).not.toHaveBeenCalled();
+    later.hook.unmount();
   });
 });

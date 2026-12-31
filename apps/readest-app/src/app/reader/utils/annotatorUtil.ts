@@ -8,6 +8,7 @@ import {
   HighlightStyle,
   ViewSettings,
 } from '@/types/book';
+import { isRTLText } from '@/services/rsvp/utils';
 import { uniqueId } from '@/utils/misc';
 import { nextBooknoteStamp } from '@/utils/booknoteStamp';
 import { SystemSettings } from '@/types/settings';
@@ -161,12 +162,17 @@ export function getHandlePositionsFromRange(
   // The PDF page iframe is often scaled to fit the screen. getClientRects()
   // returns coordinates in the iframe's unscaled CSS space; use the inverse
   // transform from the selection drag hit-testing path to position both handles.
+  // Right-to-left text starts at its right. The letters at the two ends decide:
+  // an English word in an Arabic line still runs from left to right.
+  const text = range.toString();
+  const isStartRtl = isRTLText(text.match(/\p{L}/u)?.[0] ?? '');
+  const isEndRtl = isRTLText(text.match(/\p{L}(?=\P{L}*$)/u)?.[0] ?? '');
   const startPoint = {
-    x: isVertical ? firstRect.right : firstRect.left,
+    x: isVertical || isStartRtl ? firstRect.right : firstRect.left,
     y: firstRect.top,
   };
   const endPoint = {
-    x: isVertical ? lastRect.left : lastRect.right,
+    x: isVertical || isEndRtl ? lastRect.left : lastRect.right,
     y: lastRect.bottom,
   };
   // Popup/paragraph ranges may live in the host document, already in viewport space.
@@ -245,6 +251,15 @@ export function buildRangeFromPoints(
   }
   return null;
 }
+
+/**
+ * Whether a section is loaded, so that a mark can be drawn on it. `primaryIndex`
+ * is one section: a two-page spread and a scrolled book show others beside it.
+ */
+export const isSectionLoaded = (
+  view: FoliateView | null,
+  index: number | null,
+): view is FoliateView => !!view?.renderer.getContents().some((content) => content.index === index);
 
 /**
  * Remove any overlays drawn for a BookNote from the given view.

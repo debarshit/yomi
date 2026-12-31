@@ -258,6 +258,7 @@
                 <data android:mimeType="application/x-readest-books" />
                 <data android:pathPattern=".*\\.rbooks" />
             </intent-filter>
+            <!-- tauri-file-associations. AUTO-GENERATED. DO NOT REMOVE. -->
         </activity>
 
         <!-- The launcher entries live on aliases so MainActivity can switch

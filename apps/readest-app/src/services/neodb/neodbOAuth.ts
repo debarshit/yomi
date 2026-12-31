@@ -10,6 +10,7 @@ import {
 } from '@/services/sync/providers/oauth/tokenEndpoint';
 import type { NeoDBSettings } from '@/types/settings';
 import { stubTranslation as _ } from '@/utils/misc';
+import { BRAND_NAME } from '@/services/branding';
 import { platformFetch } from './NeoDBClient';
 
 // NeoDB signs apps in the Mastodon way: each server is its own OAuth provider,
@@ -34,7 +35,7 @@ export const registerNeoDBApp = async (
   const res = await postForm(
     `${server}/api/v1/apps`,
     new URLSearchParams({
-      client_name: 'Readest',
+      client_name: BRAND_NAME,
       redirect_uris: redirectUri,
       scopes: SCOPE,
       website: 'https://readest.com',
@@ -47,7 +48,11 @@ export const registerNeoDBApp = async (
   } | null;
   if (!res.ok || !data?.client_id || !data.client_secret) {
     console.warn(`NeoDB app registration on ${server} failed: HTTP ${res.status}`);
-    throw new Error(_('Unable to register Readest with this server. Check the server address.'));
+    throw new Error(
+      _('Unable to register {{brand}} with this server. Check the server address.', {
+        brand: BRAND_NAME,
+      }),
+    );
   }
   return { clientId: data.client_id, clientSecret: data.client_secret };
 };

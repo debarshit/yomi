@@ -2,6 +2,7 @@
 // an import or a send changes. See
 // docs/superpowers/specs/2026-11-04-anki-link-design.md
 import { TRANSLATOR_LANGS } from '@/services/constants';
+import { BRAND_NAME } from '@/services/branding';
 import { buildBookAppLink } from '@/utils/deeplink';
 import { decodeEntities } from '@/utils/entities';
 import { getLanguageName } from '@/utils/lang';
@@ -391,7 +392,7 @@ const profileField = (source: AnkiFieldSource | undefined, e: VocabularyEntry, e
       return e.lang;
     case 'link':
       return occ?.bookHash
-        ? `<a href="${escapeHtml(buildBookAppLink(occ.bookHash, occ.cfi))}">${parts.book || 'Readest'}</a>`
+        ? `<a href="${escapeHtml(buildBookAppLink(occ.bookHash, occ.cfi))}">${parts.book || BRAND_NAME}</a>`
         : '';
     default:
       return '';

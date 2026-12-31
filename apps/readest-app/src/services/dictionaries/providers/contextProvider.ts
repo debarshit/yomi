@@ -35,7 +35,9 @@ export const READEST_CLOUD_AI = 'readest-cloud';
  * allows them.
  */
 export const getAIServices = (token = getSignedInToken()): { id: string; name: string }[] => [
-  ...(token && !isSelfHosted() ? [{ id: READEST_CLOUD_AI, name: _('Readest Cloud AI') }] : []),
+  ...(token && !isSelfHosted()
+    ? [{ id: READEST_CLOUD_AI, name: _('{{brand}} Cloud AI', { brand: BRAND_NAME }) }]
+    : []),
   ...(isCustomTranslatorAllowed(token) ? getLLMTranslators() : []),
 ];
 

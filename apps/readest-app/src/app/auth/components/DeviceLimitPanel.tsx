@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { useEnv } from '@/context/EnvContext';
+import { BRAND_NAME } from '@/services/branding';
 import { useTranslation } from '@/hooks/useTranslation';
 import { getAppIconSrc } from '@/utils/appIcon';
 import type { SyncDevice } from '@/utils/syncDevices';
@@ -34,7 +35,11 @@ export default function DeviceLimitPanel({
     try {
       await onSignOut(device);
     } catch {
-      setError(_('Unable to connect to Readest. Please check your network connection.'));
+      setError(
+        _('Unable to connect to {{brand}}. Please check your network connection.', {
+          brand: BRAND_NAME,
+        }),
+      );
     } finally {
       setBusyId(null);
     }

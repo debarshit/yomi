@@ -2,6 +2,7 @@
 
 import clsx from 'clsx';
 import { useEnv } from '@/context/EnvContext';
+import { BRAND_NAME } from '@/services/branding';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useEnsureSettingsLoaded } from '@/hooks/useEnsureSettingsLoaded';
@@ -190,10 +191,12 @@ export function SyncCategoriesSection({
   const providers = getCloudSyncProviders(settings);
   const librarySubtitle = paused
     ? readestEnabled
-      ? _('Synced to Readest Cloud; paused on {{provider}} — upgrade to resume', {
+      ? _('Synced to {{brand}} Cloud; paused on {{provider}} — upgrade to resume', {
+          brand: BRAND_NAME,
           provider: cloudProviderName,
         })
-      : _('Paused on {{provider}} — upgrade or enable Readest Cloud to resume', {
+      : _('Paused on {{provider}} — upgrade or enable {{brand}} Cloud to resume', {
+          brand: BRAND_NAME,
           provider: cloudProviderName,
         })
     : providers.length > 0
@@ -224,7 +227,8 @@ export function SyncCategoriesSection({
           provider: cloudProvidersDisplayName(fileBackends),
         })
       : readestOffWithMirror
-        ? _('Readest Cloud sync is off; still synced via {{provider}}', {
+        ? _('{{brand}} Cloud sync is off; still synced via {{provider}}', {
+            brand: BRAND_NAME,
             provider: cloudProvidersDisplayName(fileBackends),
           })
         : locked

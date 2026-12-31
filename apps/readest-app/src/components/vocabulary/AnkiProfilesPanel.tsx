@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 
 import { useTranslation } from '@/hooks/useTranslation';
+import { BRAND_NAME } from '@/services/branding';
 import type {
   AnkiFieldSource,
   AnkiProfile,
@@ -141,7 +142,9 @@ const AnkiProfilesPanel: React.FC<AnkiProfilesPanelProps> = ({
             onChange={(e) => change({ deck: e.target.value })}
             className={selectClass}
           >
-            <option value=''>{_('Readest Vocabulary, by Language')}</option>
+            <option value=''>
+              {_('{{brand}} Vocabulary, by Language', { brand: BRAND_NAME })}
+            </option>
             {[...new Set([...decks, editing.deck].filter(Boolean))].map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -162,7 +165,7 @@ const AnkiProfilesPanel: React.FC<AnkiProfilesPanelProps> = ({
             }}
             className={selectClass}
           >
-            <option value=''>{_('Readest Vocabulary')}</option>
+            <option value=''>{_('{{brand}} Vocabulary', { brand: BRAND_NAME })}</option>
             {[...new Set([...noteTypes.map((t) => t.name), editing.noteType].filter(Boolean))].map(
               (name) => (
                 <option key={name} value={name}>
@@ -298,8 +301,8 @@ const AnkiProfilesPanel: React.FC<AnkiProfilesPanelProps> = ({
               </span>
               <span dir='auto' className='not-eink:opacity-60 w-full truncate text-xs'>
                 {[
-                  p.deck || _('Readest Vocabulary, by Language'),
-                  p.noteType || _('Readest Vocabulary'),
+                  p.deck || _('{{brand}} Vocabulary, by Language', { brand: BRAND_NAME }),
+                  p.noteType || _('{{brand}} Vocabulary', { brand: BRAND_NAME }),
                 ].join(' · ')}
               </span>
             </button>
@@ -328,7 +331,7 @@ const AnkiProfilesPanel: React.FC<AnkiProfilesPanelProps> = ({
                   onChange={(e) => use('languages', l.value, e.target.value)}
                   className='select select-sm eink-bordered min-w-0 flex-1'
                 >
-                  <option value=''>{_('Readest Vocabulary')}</option>
+                  <option value=''>{_('{{brand}} Vocabulary', { brand: BRAND_NAME })}</option>
                   {profileOptions}
                 </select>
               </label>

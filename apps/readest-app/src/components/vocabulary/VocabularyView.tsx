@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BRAND_NAME } from '@/services/branding';
 import clsx from 'clsx';
 import { MdArrowDropDown, MdSearch, MdSort } from 'react-icons/md';
 import { IoMdCloseCircle } from 'react-icons/io';
@@ -672,7 +673,7 @@ const VocabularyView: React.FC<VocabularyViewProps> = ({ onOpenBook }) => {
             onChange={setProfileId}
             options={[
               { value: '', label: _('All Profiles') },
-              { value: READEST_CARDS, label: _('Readest Vocabulary') },
+              { value: READEST_CARDS, label: _('{{brand}} Vocabulary', { brand: BRAND_NAME }) },
               ...profiles.map((p) => ({ value: p.id, label: p.name })),
             ]}
           />

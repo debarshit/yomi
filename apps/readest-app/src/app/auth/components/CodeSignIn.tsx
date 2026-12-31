@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useTranslation } from '@/hooks/useTranslation';
+import { BRAND_NAME } from '@/services/branding';
 import DeviceCode from '@/components/DeviceCode';
 import {
   CodeSignInError,
@@ -44,7 +45,9 @@ export default function CodeSignIn({ supabaseClient, onCancel }: CodeSignInProps
         setError(
           e instanceof CodeSignInError && e.code === 'expired_token'
             ? _('The code expired. Please try again.')
-            : _('Unable to connect to Readest. Please check your network connection.'),
+            : _('Unable to connect to {{brand}}. Please check your network connection.', {
+                brand: BRAND_NAME,
+              }),
         );
       }
     })();
@@ -73,7 +76,7 @@ export default function CodeSignIn({ supabaseClient, onCancel }: CodeSignInProps
             verificationUriComplete={code.verificationUriComplete}
           />
           <p className='text-base-content/70 text-xs'>
-            {_('Approve on a phone or computer signed in to Readest.')}
+            {_('Approve on a phone or computer signed in to {{brand}}.', { brand: BRAND_NAME })}
           </p>
         </>
       ) : (

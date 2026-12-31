@@ -27,6 +27,9 @@ echo "    Installed EinkIdentity.kt -> $TARGET_JAVA_DIR/EinkIdentity.kt"
 cp "$OVERRIDES_DIR/EinkLoadingDotsView.kt" "$TARGET_JAVA_DIR/EinkLoadingDotsView.kt"
 echo "    Installed EinkLoadingDotsView.kt -> $TARGET_JAVA_DIR/EinkLoadingDotsView.kt"
 
+cp "$OVERRIDES_DIR/PinchRestart.kt" "$TARGET_JAVA_DIR/PinchRestart.kt"
+echo "    Installed PinchRestart.kt -> $TARGET_JAVA_DIR/PinchRestart.kt"
+
 # If an old template MainActivity.kt was generated in com/bilingify/readest, remove it to prevent duplicate class conflicts
 if [ -d "$GEN_ANDROID_DIR/app/src/main/java/com/bilingify/readest" ]; then
   rm -rf "$GEN_ANDROID_DIR/app/src/main/java/com/bilingify/readest"
@@ -44,6 +47,12 @@ echo "    Installed themes.xml"
 
 mkdir -p "$GEN_ANDROID_DIR/app/src/main/res/drawable"
 cp "$OVERRIDES_DIR/splash_background.xml" "$GEN_ANDROID_DIR/app/src/main/res/drawable/splash_background.xml"
+
+mkdir -p "$GEN_ANDROID_DIR/app/src/main/res/drawable-hdpi"
+cp "$OVERRIDES_DIR/drawable-hdpi/splash_icon_eink.xml" "$GEN_ANDROID_DIR/app/src/main/res/drawable-hdpi/splash_icon_eink.xml"
+
+mkdir -p "$GEN_ANDROID_DIR/app/src/main/res/drawable-tvdpi"
+cp "$OVERRIDES_DIR/drawable-tvdpi/splash_icon_eink.xml" "$GEN_ANDROID_DIR/app/src/main/res/drawable-tvdpi/splash_icon_eink.xml"
 
 mkdir -p "$GEN_ANDROID_DIR/app/src/main/res/xml"
 cp "$OVERRIDES_DIR/automotive_app_desc.xml" "$GEN_ANDROID_DIR/app/src/main/res/xml/automotive_app_desc.xml"

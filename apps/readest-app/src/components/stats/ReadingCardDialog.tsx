@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { MdOutlineAddPhotoAlternate, MdShare } from 'react-icons/md';
 import { QUOTE_CARD_COLORS } from '@/utils/quoteCard';
 import React, { useEffect, useRef, useState } from 'react';
+import { BRAND_NAME } from '@/services/branding';
 import Dialog from '@/components/Dialog';
 import SegmentedControl from '@/components/SegmentedControl';
 import { useEnv } from '@/context/EnvContext';
@@ -89,7 +90,7 @@ export default function ReadingCardDialog({ book, card, daily, onClose }: Props)
     if (!appService || !canvas.current || busy) return;
     const rect = button.getBoundingClientRect();
     const mimeType = 'image/' + output;
-    const name = 'Readest-' + period + '.' + output;
+    const name = `${BRAND_NAME}-${period}.${output}`;
     setBusy(true);
     try {
       const source = canvas.current;

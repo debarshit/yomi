@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { BRAND_NAME } from '@/services/branding';
 import React, { useState } from 'react';
 import { MdAdd, MdDelete, MdOutlineCloudDownload, MdOutlineFolder } from 'react-icons/md';
 import { IoMdCloseCircleOutline } from 'react-icons/io';
@@ -447,7 +448,10 @@ const CustomFonts: React.FC<CustomFontsProps> = ({ bookKey, onBack, hasCJKFont }
         <BoxedList
           className='mt-6'
           title={_('Font Folders')}
-          description={_('Readest uses the fonts in these folders without copying or syncing them')}
+          description={_(
+            '{{brand}} uses the fonts in these folders without copying or syncing them',
+            { brand: BRAND_NAME },
+          )}
         >
           {fontFolders.map((folder) => (
             <div key={folder} className='flex min-h-14 items-center gap-2 py-2 pe-2'>

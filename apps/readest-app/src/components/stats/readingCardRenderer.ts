@@ -1,4 +1,5 @@
 import type { TranslationFunc } from '@/hooks/useTranslation';
+import { BRAND_NAME } from '@/services/branding';
 import type { ReadingCard } from '@/services/statistics/readingStats';
 import type { StatBook } from '@/types/statistics';
 import { formatDuration } from '@/utils/duration';
@@ -189,7 +190,7 @@ export function drawReadingCard(
   ctx.lineTo(ribbon + 41, 126);
   ctx.lineTo(ribbon, 154);
   ctx.fill();
-  text('Readest', pad, 113, 54, width * 0.4, 700, ink, 'left', serif);
+  text(BRAND_NAME, pad, 113, 54, width * 0.4, 700, ink, 'left', serif);
   text(range, ribbon - 46, 113, 41, width * 0.55, 500, ink, 'right');
   const top = 212;
   const coverH = story ? 510 : compact ? 399 : 504;

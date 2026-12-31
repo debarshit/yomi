@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import React, { useEffect, useState } from 'react';
+import { BRAND_NAME } from '@/services/branding';
 import { MdContentCopy } from 'react-icons/md';
 import { useAuth } from '@/context/AuthContext';
 import { useEnv } from '@/context/EnvContext';
@@ -226,7 +227,7 @@ const AccountMCPForm: React.FC<MCPFormProps> = ({ onBack }) => {
         </Tips>
         <Tips>
           <li>{_('AI apps cannot change anything in your library')}</li>
-          <li>{_('Only what you sync to Readest Cloud is included')}</li>
+          <li>{_('Only what you sync to {{brand}} Cloud is included', { brand: BRAND_NAME })}</li>
           <li>{_('What an AI app reads is sent to its provider. Keep the key private.')}</li>
         </Tips>
       </div>

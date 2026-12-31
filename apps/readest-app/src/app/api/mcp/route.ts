@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/services/branding';
 import { z } from 'zod';
 import { createSupabaseAdminClient } from '@/utils/supabase';
 import { throttleSync } from '@/libs/syncThrottle';
@@ -16,7 +17,7 @@ const MODERN = '2026-07-28';
 const LEGACY = ['2025-11-25', '2025-06-18'];
 const SUPPORTED = [MODERN, ...LEGACY];
 const META = 'io.modelcontextprotocol';
-const SERVER_INFO = { name: 'readest', title: 'Readest', version: '1.0.0' };
+const SERVER_INFO = { name: 'yomi', title: BRAND_NAME, version: '1.0.0' };
 const CAPABILITIES = { tools: {} };
 // The tools change only with a deploy, and are the same for everyone.
 const CACHE = { ttlMs: 60 * 60 * 1000, cacheScope: 'public' };
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
   }
   if (!userId) {
     return Response.json(
-      { error: 'Missing or invalid Readest API key' },
+      { error: `Missing or invalid ${BRAND_NAME} API key` },
       { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
     );
   }
@@ -117,7 +118,7 @@ export async function POST(request: Request) {
     } catch (error) {
       if (error instanceof MCPToolError) return answer(error.message, true);
       console.error(`MCP tool ${tool.name} failed:`, error);
-      return answer('Readest could not read the library. Try again later.', true);
+      return answer(`${BRAND_NAME} could not read the library. Try again later.`, true);
     }
   }
 
